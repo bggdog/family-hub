@@ -2,20 +2,10 @@
 
 import { db } from "@/db";
 import { todos, events, children, routineItems } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { requireSession } from "@/lib/auth";
+import { parseOwner } from "@/lib/owner";
 import { revalidatePath } from "next/cache";
-
-type OwnerType = "family" | "member" | "child";
-
-function parseOwner(raw: string): { ownerType: OwnerType; ownerId: string | null } {
-  if (!raw || raw === "family") return { ownerType: "family", ownerId: null };
-  const [type, id] = raw.split(":");
-  if (type === "member" || type === "child") {
-    return { ownerType: type, ownerId: id };
-  }
-  return { ownerType: "family", ownerId: null };
-}
 
 export async function createTodoAction(formData: FormData) {
   const session = await requireSession();
@@ -95,18 +85,23 @@ export async function createChildAction(formData: FormData) {
 }
 
 export async function createRoutineItemAction(formData: FormData) {
-  await requireSession();
-  const childId = String(formData.get("childId") || "");
+  const session = await requireSession();
   const time = String(formData.get("time") || "").trim();
   const title = String(formData.get("title") || "").trim();
   const icon = String(formData.get("icon") || "⭐").trim() || "⭐";
   const note = String(formData.get("note") || "").trim();
-  if (!childId || !time || !title) return;
+  const { ownerType, ownerId } = parseOwner(String(formData.get("owner") || ""));
+  if (!time || !title || ownerType === "family") return;
 
-  const existing = await db.select().from(routineItems).where(eq(routineItems.childId, childId));
+  const existing = await db
+    .select()
+    .from(routineItems)
+    .where(and(eq(routineItems.ownerType, ownerType), eq(routineItems.ownerId, ownerId ?? "")));
 
   await db.insert(routineItems).values({
-    childId,
+    familyId: session.familyId,
+    ownerType,
+    ownerId,
     time,
     icon,
     title,
@@ -115,6 +110,7 @@ export async function createRoutineItemAction(formData: FormData) {
   });
 
   revalidatePath("/kids");
+  revalidatePath("/family");
   revalidatePath("/today");
 }
 
@@ -124,6 +120,7 @@ export async function deleteRoutineItemAction(formData: FormData) {
   if (!id) return;
   await db.delete(routineItems).where(eq(routineItems.id, id));
   revalidatePath("/kids");
+  revalidatePath("/family");
   revalidatePath("/today");
 }
 

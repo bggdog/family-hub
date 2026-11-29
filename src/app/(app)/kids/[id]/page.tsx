@@ -19,7 +19,7 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
   const routine = await db
     .select()
     .from(routineItems)
-    .where(eq(routineItems.childId, id))
+    .where(and(eq(routineItems.ownerType, "child"), eq(routineItems.ownerId, id)))
     .orderBy(asc(routineItems.sortOrder));
 
   const childTodos = await db
@@ -95,7 +95,7 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
             </div>
 
             <form action={createRoutineItemAction} className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-4 border-t border-[#F3ECE1]">
-              <input type="hidden" name="childId" value={child.id} />
+              <input type="hidden" name="owner" value={`child:${child.id}`} />
               <input name="time" type="time" required className="col-span-1 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral" />
               <input name="icon" placeholder="🛁" maxLength={2} className="col-span-1 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral text-center" />
               <input name="title" placeholder="Step (e.g. Bath time)" required className="col-span-2 sm:col-span-1 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral" />

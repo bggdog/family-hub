@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/db";
 import { events, todos, routineItems } from "@/db/schema";
 import { and, eq, asc, desc } from "drizzle-orm";
+import type { Owner } from "@/lib/data";
 import { requireSession } from "@/lib/auth";
 import { getFamilyData, resolveOwner } from "@/lib/data";
 import { formatTime, formatDateLong, todayISO, birthdayInfo } from "@/lib/format";
@@ -25,17 +26,22 @@ export default async function TodayPage() {
     .where(eq(todos.familyId, session.familyId))
     .orderBy(asc(todos.done), desc(todos.createdAt));
 
-  const upcoming: { childName: string; color: string; initial: string; item: typeof routineItems.$inferSelect }[] = [];
-  for (const child of children) {
-    const [first] = await db
-      .select()
-      .from(routineItems)
-      .where(eq(routineItems.childId, child.id))
-      .orderBy(asc(routineItems.sortOrder))
-      .limit(1);
-    if (first) {
-      upcoming.push({ childName: child.name, color: child.color, initial: child.name[0]?.toUpperCase() ?? "?", item: first });
-    }
+  const allRoutineItems = await db
+    .select()
+    .from(routineItems)
+    .where(eq(routineItems.familyId, session.familyId))
+    .orderBy(asc(routineItems.sortOrder));
+
+  const upcoming: { owner: Owner; href: string; item: typeof routineItems.$inferSelect }[] = [];
+  const seenOwners = new Set<string>();
+  for (const item of allRoutineItems) {
+    const key = `${item.ownerType}:${item.ownerId}`;
+    if (seenOwners.has(key)) continue;
+    seenOwners.add(key);
+    const owner = resolveOwner(item.ownerType, item.ownerId, members, children);
+    if (owner.type === "family" || !owner.id) continue;
+    const href = owner.type === "member" ? `/family/${owner.id}` : `/kids/${owner.id}`;
+    upcoming.push({ owner, href, item });
   }
 
   const dueSoon = children
@@ -97,19 +103,19 @@ export default async function TodayPage() {
 
         {upcoming.length > 0 && (
           <div className="bg-surface border border-border rounded-[20px] shadow-sm p-7">
-            <h2 className="font-heading text-lg font-bold mb-4">Kids&apos; routines</h2>
+            <h2 className="font-heading text-lg font-bold mb-4">Family routines</h2>
             <div className="flex flex-col gap-3.5">
               {upcoming.map((u) => (
-                <Link key={u.item.id} href="/kids" className="flex items-center gap-3">
+                <Link key={u.item.id} href={u.href} className="flex items-center gap-3">
                   <div
                     className="w-9 h-9 rounded-full font-heading font-bold text-sm text-white flex items-center justify-center shrink-0"
-                    style={{ background: u.color }}
+                    style={{ background: u.owner.color }}
                   >
-                    {u.initial}
+                    {u.owner.initial}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-semibold">
-                      {u.childName} · {formatTime(u.item.time)} {u.item.title}
+                      {u.owner.name} · {formatTime(u.item.time)} {u.item.title}
                     </div>
                     {u.item.note && <div className="text-xs text-ink-soft">{u.item.note}</div>}
                   </div>

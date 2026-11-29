@@ -36,7 +36,9 @@ export const children = pgTable("children", {
 
 export const routineItems = pgTable("routine_items", {
   id: id(),
-  childId: text("child_id").notNull().references(() => children.id, { onDelete: "cascade" }),
+  familyId: text("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+  ownerType: ownerTypeEnum("owner_type").notNull().default("child"),
+  ownerId: text("owner_id"), // member.id or children.id
   time: text("time").notNull(),
   icon: text("icon").notNull().default("⭐"),
   title: text("title").notNull(),

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireSession } from "@/lib/auth";
 import { getFamilyData } from "@/lib/data";
 import { birthdayInfo } from "@/lib/format";
@@ -31,10 +32,15 @@ export default async function FamilyPage() {
           </div>
 
           <div className="bg-surface border border-border rounded-[20px] shadow-sm p-6">
-            <h2 className="font-heading text-[17px] font-bold mb-4">Grown-ups</h2>
-            <div className="flex flex-col gap-3.5">
+            <h2 className="font-heading text-[17px] font-bold mb-1">Grown-ups</h2>
+            <p className="text-xs text-ink-soft mb-4">Tap someone to set up their routine or to-do list.</p>
+            <div className="flex flex-col gap-1">
               {members.map((m) => (
-                <div key={m.id} className="flex items-center gap-3.5">
+                <Link
+                  key={m.id}
+                  href={`/family/${m.id}`}
+                  className="flex items-center gap-3.5 -mx-2 px-2 py-1.5 rounded-xl hover:bg-[#F8F2E8] transition"
+                >
                   <div
                     className="w-11 h-11 rounded-full font-heading font-bold text-base text-white flex items-center justify-center shrink-0"
                     style={{ background: m.color }}
@@ -48,19 +54,27 @@ export default async function FamilyPage() {
                   {m.id === session.memberId && (
                     <span className="text-[11px] font-bold text-[#45704B] bg-[#EAF3EB] px-2.5 py-1 rounded-full">You</span>
                   )}
-                </div>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+                    <path d="M9 6l6 6-6 6" stroke="#C9BEAF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </Link>
               ))}
             </div>
           </div>
 
           <div className="bg-surface border border-border rounded-[20px] shadow-sm p-6">
-            <h2 className="font-heading text-[17px] font-bold mb-4">Kids</h2>
+            <h2 className="font-heading text-[17px] font-bold mb-1">Kids</h2>
+            <p className="text-xs text-ink-soft mb-4">Tap a kid to set up their routine or to-do list.</p>
             {children.length === 0 && <p className="text-sm text-ink-soft mb-2">No children added yet.</p>}
-            <div className="flex flex-col gap-3.5">
+            <div className="flex flex-col gap-1">
               {children.map((c) => {
                 const info = birthdayInfo(c.birthday);
                 return (
-                  <div key={c.id} className="flex items-center gap-3.5">
+                  <Link
+                    key={c.id}
+                    href={`/kids/${c.id}`}
+                    className="flex items-center gap-3.5 -mx-2 px-2 py-1.5 rounded-xl hover:bg-[#F8F2E8] transition"
+                  >
                     <div
                       className="w-11 h-11 rounded-full font-heading font-bold text-base text-white flex items-center justify-center shrink-0"
                       style={{ background: c.color }}
@@ -71,8 +85,10 @@ export default async function FamilyPage() {
                       <div className="text-[14.5px] font-semibold">{c.name}</div>
                       <div className="text-[12.5px] text-ink-soft">{info?.label ?? "No birthday set"}</div>
                     </div>
-                    <div className="w-5 h-5 rounded-full border-2 border-white shadow-sm" style={{ background: c.color }} />
-                  </div>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+                      <path d="M9 6l6 6-6 6" stroke="#C9BEAF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </Link>
                 );
               })}
             </div>

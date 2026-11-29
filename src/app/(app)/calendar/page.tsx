@@ -10,7 +10,6 @@ import {
   endOfWeek,
   format,
   getDay,
-  isSameDay,
   parse,
   parseISO,
   startOfMonth,
@@ -20,8 +19,9 @@ import {
 } from "date-fns";
 import { requireSession } from "@/lib/auth";
 import { getFamilyData, resolveOwner } from "@/lib/data";
-import { formatTime, todayISO } from "@/lib/format";
+import { todayISO } from "@/lib/format";
 import { createEventAction } from "../actions";
+import TimeGrid, { type TimeGridDay } from "@/components/calendar/TimeGrid";
 
 type ViewMode = "month" | "week" | "day";
 type EventRow = typeof events.$inferSelect;
@@ -140,21 +140,41 @@ export default async function CalendarPage({
         )}
 
         {activeView === "week" && (
-          <WeekGrid
-            weekStart={rangeStart}
-            eventsByDate={eventsByDate}
-            today={today}
-            members={members}
-            kids={children}
+          <TimeGrid
+            days={eachDayOfInterval({ start: rangeStart, end: endOfWeek(rangeStart) }).map((d): TimeGridDay => {
+              const iso = format(d, "yyyy-MM-dd");
+              return {
+                iso,
+                isToday: iso === today,
+                weekdayLabel: format(d, "EEE"),
+                dayNumber: format(d, "d"),
+                events: (eventsByDate.get(iso) ?? []).map((e) => {
+                  const o = resolveOwner(e.ownerType, e.ownerId, members, children);
+                  return { id: e.id, title: e.title, time: e.time, ownerColor: o.color, ownerName: o.name };
+                }),
+              };
+            })}
+            ownerOptions={ownerOptions}
+            showDayHeaders
           />
         )}
 
         {activeView === "day" && (
-          <DayAgenda
-            day={anchorDate}
-            dayEvents={eventsByDate.get(format(anchorDate, "yyyy-MM-dd")) ?? []}
-            members={members}
-            kids={children}
+          <TimeGrid
+            days={[
+              {
+                iso: format(anchorDate, "yyyy-MM-dd"),
+                isToday: format(anchorDate, "yyyy-MM-dd") === today,
+                weekdayLabel: format(anchorDate, "EEE"),
+                dayNumber: format(anchorDate, "d"),
+                events: (eventsByDate.get(format(anchorDate, "yyyy-MM-dd")) ?? []).map((e) => {
+                  const o = resolveOwner(e.ownerType, e.ownerId, members, children);
+                  return { id: e.id, title: e.title, time: e.time, ownerColor: o.color, ownerName: o.name };
+                }),
+              },
+            ]}
+            ownerOptions={ownerOptions}
+            showDayHeaders={false}
           />
         )}
       </div>
@@ -303,119 +323,6 @@ function MonthGrid({
                 )}
               </div>
             </Link>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function WeekGrid({
-  weekStart,
-  eventsByDate,
-  today,
-  members,
-  kids,
-}: {
-  weekStart: Date;
-  eventsByDate: Map<string, EventRow[]>;
-  today: string;
-  members: Member[];
-  kids: Child[];
-}) {
-  const days = eachDayOfInterval({ start: weekStart, end: endOfWeek(weekStart) });
-
-  return (
-    <div className="bg-surface border border-border rounded-[20px] shadow-sm p-5">
-      <div className="grid grid-cols-7 gap-2">
-        {days.map((d) => {
-          const iso = format(d, "yyyy-MM-dd");
-          const dayEvents = eventsByDate.get(iso) ?? [];
-          const isToday = iso === today;
-          return (
-            <div
-              key={iso}
-              className={`rounded-xl min-h-[280px] p-2 border flex flex-col gap-1.5 ${
-                isToday ? "border-coral border-2" : "border-[#F3ECE1]"
-              }`}
-            >
-              <div className="text-center mb-1">
-                <div className="text-[10px] font-bold text-ink-soft uppercase">{format(d, "EEE")}</div>
-                <div className={`text-sm font-bold ${isToday ? "text-coral" : ""}`}>{format(d, "d")}</div>
-              </div>
-              {dayEvents.length === 0 && <div className="text-[10.5px] text-ink-soft text-center mt-2">—</div>}
-              {dayEvents.map((e) => {
-                const owner = resolveOwner(e.ownerType, e.ownerId, members, kids);
-                return (
-                  <div
-                    key={e.id}
-                    className="text-[10.5px] font-semibold px-1.5 py-1 rounded-md"
-                    style={{ background: owner.color + "22", color: owner.color }}
-                    title={e.title}
-                  >
-                    {e.time && <div className="text-[9px] opacity-80">{formatTime(e.time)}</div>}
-                    <div className="truncate">{e.title}</div>
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function DayAgenda({
-  day,
-  dayEvents,
-  members,
-  kids,
-}: {
-  day: Date;
-  dayEvents: EventRow[];
-  members: Member[];
-  kids: Child[];
-}) {
-  const isToday = isSameDay(day, new Date());
-  const timed = dayEvents.filter((e) => e.time);
-  const allDay = dayEvents.filter((e) => !e.time);
-
-  return (
-    <div className="bg-surface border border-border rounded-[20px] shadow-sm p-6">
-      {isToday && <div className="text-xs font-bold text-coral mb-3">Today</div>}
-
-      {allDay.length > 0 && (
-        <div className="mb-4 flex flex-col gap-2">
-          {allDay.map((e) => {
-            const owner = resolveOwner(e.ownerType, e.ownerId, members, kids);
-            return (
-              <div key={e.id} className="flex items-center gap-3 py-2 px-3 rounded-lg" style={{ background: owner.color + "15" }}>
-                <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: owner.color }}>All day</span>
-                <span className="text-sm font-semibold flex-1">{e.title}</span>
-                <span className="text-xs font-semibold" style={{ color: owner.color }}>{owner.name}</span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {timed.length === 0 && allDay.length === 0 && (
-        <p className="text-sm text-ink-soft py-8 text-center">Nothing on the calendar for this day yet.</p>
-      )}
-
-      <div className="flex flex-col">
-        {timed.map((e) => {
-          const owner = resolveOwner(e.ownerType, e.ownerId, members, kids);
-          return (
-            <div key={e.id} className="flex gap-4 py-3.5 border-t border-[#F3ECE1] first:border-t-0 items-start">
-              <div className="w-20 shrink-0 text-[13px] font-semibold text-ink-soft pt-0.5">{formatTime(e.time)}</div>
-              <div className="w-1 self-stretch rounded-full" style={{ background: owner.color }} />
-              <div className="flex-1">
-                <div className="text-[14.5px] font-semibold">{e.title}</div>
-                <div className="text-xs font-semibold mt-0.5" style={{ color: owner.color }}>{owner.name}</div>
-              </div>
-            </div>
           );
         })}
       </div>

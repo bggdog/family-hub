@@ -57,7 +57,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
       </div>
 
       <div className="flex flex-wrap gap-7">
-        <div className="flex-[999_1_640px] min-w-0 flex flex-col gap-6">
+        <div className="flex-[999_1_640px] lg:flex-[999_1_420px] xl:flex-[999_1_640px] min-w-0 flex flex-col gap-6">
           <div className="bg-surface border border-border rounded-[20px] shadow-sm p-7 flex items-center gap-5 flex-wrap">
             <div
               className="w-[72px] h-[72px] rounded-full font-heading font-bold text-[26px] text-white flex items-center justify-center shrink-0"
@@ -119,7 +119,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
           </div>
         </div>
 
-        <div className="flex-[1_1_300px] min-w-[280px] flex flex-col gap-6">
+        <div className="flex-[1_1_300px] lg:flex-[1_1_260px] xl:flex-[1_1_300px] min-w-[280px] lg:min-w-[240px] xl:min-w-[280px] flex flex-col gap-6">
           <div className="bg-surface border border-border rounded-[20px] shadow-sm p-6">
             <h2 className="font-heading text-base font-bold mb-3.5">{member.name}&apos;s to-do list</h2>
             <form action={createTodoAction} className="flex flex-col gap-2 mb-3">

@@ -234,15 +234,27 @@ function MonthGrid({
 }) {
   const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
   const leadingBlanks = getDay(monthStart);
+  const weekdayLabels: [string, string][] = [
+    ["S", "Sun"],
+    ["M", "Mon"],
+    ["T", "Tue"],
+    ["W", "Wed"],
+    ["T", "Thu"],
+    ["F", "Fri"],
+    ["S", "Sat"],
+  ];
 
   return (
-    <div className="bg-surface border border-border rounded-[20px] shadow-sm p-5">
-      <div className="grid grid-cols-7 gap-2 mb-2">
-        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-          <div key={d} className="text-center text-xs font-bold text-ink-soft">{d}</div>
+    <div className="bg-surface border border-border rounded-[20px] shadow-sm p-2 sm:p-5">
+      <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2">
+        {weekdayLabels.map(([short, full]) => (
+          <div key={full} className="text-center text-[11px] sm:text-xs font-bold text-ink-soft">
+            <span className="sm:hidden">{short}</span>
+            <span className="hidden sm:inline">{full}</span>
+          </div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-7 gap-1 sm:gap-2">
         {Array.from({ length: leadingBlanks }).map((_, i) => (
           <div key={`b${i}`} />
         ))}
@@ -251,30 +263,46 @@ function MonthGrid({
           const dayEvents = eventsByDate.get(iso) ?? [];
           const isToday = iso === today;
           return (
-            <div
+            <Link
               key={iso}
-              className={`rounded-xl min-h-[96px] p-2 border flex flex-col gap-1 ${
+              href={`/calendar?view=day&date=${iso}`}
+              className={`rounded-xl min-h-[52px] sm:min-h-[96px] p-1 sm:p-2 border flex flex-col gap-0.5 sm:gap-1 ${
                 isToday ? "border-coral border-2" : "border-[#F3ECE1]"
               }`}
             >
-              <div className={`text-xs font-bold ${isToday ? "text-coral" : ""}`}>{format(d, "d")}</div>
-              {dayEvents.slice(0, 3).map((e) => {
-                const owner = resolveOwner(e.ownerType, e.ownerId, members, kids);
-                return (
-                  <div
-                    key={e.id}
-                    className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md truncate"
-                    style={{ background: owner.color + "22", color: owner.color }}
-                    title={e.title}
-                  >
-                    {e.title}
-                  </div>
-                );
-              })}
-              {dayEvents.length > 3 && (
-                <div className="text-[10px] text-ink-soft font-semibold px-1.5">+{dayEvents.length - 3} more</div>
+              <div className={`text-[11px] sm:text-xs font-bold ${isToday ? "text-coral" : ""}`}>{format(d, "d")}</div>
+
+              {/* Mobile: compact colored dots instead of text (cells are too narrow for labels) */}
+              {dayEvents.length > 0 && (
+                <div className="flex sm:hidden flex-wrap gap-0.5 mt-auto">
+                  {dayEvents.slice(0, 4).map((e) => {
+                    const owner = resolveOwner(e.ownerType, e.ownerId, members, kids);
+                    return <span key={e.id} className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: owner.color }} />;
+                  })}
+                  {dayEvents.length > 4 && <span className="text-[8px] leading-none text-ink-soft font-bold">+{dayEvents.length - 4}</span>}
+                </div>
               )}
-            </div>
+
+              {/* Tablet/desktop: full event titles as before */}
+              <div className="hidden sm:flex sm:flex-col sm:gap-1">
+                {dayEvents.slice(0, 3).map((e) => {
+                  const owner = resolveOwner(e.ownerType, e.ownerId, members, kids);
+                  return (
+                    <div
+                      key={e.id}
+                      className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md truncate"
+                      style={{ background: owner.color + "22", color: owner.color }}
+                      title={e.title}
+                    >
+                      {e.title}
+                    </div>
+                  );
+                })}
+                {dayEvents.length > 3 && (
+                  <div className="text-[10px] text-ink-soft font-semibold px-1.5">+{dayEvents.length - 3} more</div>
+                )}
+              </div>
+            </Link>
           );
         })}
       </div>

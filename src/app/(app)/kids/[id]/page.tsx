@@ -11,7 +11,7 @@ import { createRoutineItemAction, deleteRoutineItemAction, createTodoAction, tog
 export default async function ChildPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireSession();
   const { id } = await params;
-  const { children: allChildren } = await getFamilyData(session.familyId);
+  const { members, children: allChildren } = await getFamilyData(session.familyId);
 
   const child = allChildren.find((c) => c.id === id);
   if (!child) notFound();
@@ -29,6 +29,11 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
     .orderBy(asc(todos.done));
 
   const info = birthdayInfo(child.birthday);
+
+  const ownerOptions = [
+    ...allChildren.map((c) => ({ value: `child:${c.id}`, label: c.name })),
+    ...members.map((m) => ({ value: `member:${m.id}`, label: m.name })),
+  ];
 
   return (
     <div className="w-full max-w-[1280px] mx-auto px-6 sm:px-10 py-9 pb-16">
@@ -95,7 +100,15 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
             </div>
 
             <form action={createRoutineItemAction} className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-4 border-t border-[#F3ECE1]">
-              <input type="hidden" name="owner" value={`child:${child.id}`} />
+              <select
+                name="owner"
+                defaultValue={`child:${child.id}`}
+                className="col-span-2 sm:col-span-4 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral bg-white"
+              >
+                {ownerOptions.map((o) => (
+                  <option key={o.value} value={o.value}>Assign to: {o.label}</option>
+                ))}
+              </select>
               <input name="time" type="time" required className="col-span-1 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral" />
               <input name="icon" placeholder="🛁" maxLength={2} className="col-span-1 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral text-center" />
               <input name="title" placeholder="Step (e.g. Bath time)" required className="col-span-2 sm:col-span-1 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral" />
@@ -110,14 +123,24 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
         <div className="flex-[1_1_300px] min-w-[280px] flex flex-col gap-6">
           <div className="bg-surface border border-border rounded-[20px] shadow-sm p-6">
             <h2 className="font-heading text-base font-bold mb-3.5">{child.name}&apos;s to-do list</h2>
-            <form action={createTodoAction} className="flex gap-2 mb-3">
-              <input type="hidden" name="owner" value={`child:${child.id}`} />
-              <input
-                name="label"
-                placeholder="Add a to-do..."
-                className="flex-1 min-w-0 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral"
-              />
-              <button className="w-9 h-9 shrink-0 rounded-full text-white text-lg font-bold" style={{ background: child.color }}>+</button>
+            <form action={createTodoAction} className="flex flex-col gap-2 mb-3">
+              <div className="flex gap-2">
+                <input
+                  name="label"
+                  placeholder="Add a to-do..."
+                  className="flex-1 min-w-0 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral"
+                />
+                <button className="w-9 h-9 shrink-0 rounded-full text-white text-lg font-bold" style={{ background: child.color }}>+</button>
+              </div>
+              <select
+                name="owner"
+                defaultValue={`child:${child.id}`}
+                className="text-xs rounded-lg border border-border px-2.5 py-1.5 outline-none focus:border-coral bg-white text-ink-soft"
+              >
+                {ownerOptions.map((o) => (
+                  <option key={o.value} value={o.value}>Assign to: {o.label}</option>
+                ))}
+              </select>
             </form>
             <div className="flex flex-col gap-0.5">
               {childTodos.length === 0 && <p className="text-sm text-ink-soft py-3 text-center">Nothing on the list.</p>}

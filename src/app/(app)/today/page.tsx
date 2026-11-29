@@ -149,14 +149,28 @@ export default async function TodayPage() {
           <div className="flex items-center justify-between mb-3.5">
             <h2 className="font-heading text-base font-bold">Quick to-do</h2>
           </div>
-          <form action={createTodoAction} className="flex gap-2 mb-3">
-            <input type="hidden" name="owner" value="family" />
-            <input
-              name="label"
-              placeholder="Add a to-do..."
-              className="flex-1 min-w-0 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral"
-            />
-            <button className="w-9 h-9 shrink-0 rounded-full bg-coral text-white text-lg font-bold">+</button>
+          <form action={createTodoAction} className="flex flex-col gap-2 mb-3">
+            <div className="flex gap-2">
+              <input
+                name="label"
+                placeholder="Add a to-do..."
+                className="flex-1 min-w-0 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral"
+              />
+              <button className="w-9 h-9 shrink-0 rounded-full bg-coral text-white text-lg font-bold">+</button>
+            </div>
+            <select
+              name="owner"
+              defaultValue="family"
+              className="text-xs rounded-lg border border-border px-2.5 py-1.5 outline-none focus:border-coral bg-white text-ink-soft"
+            >
+              <option value="family">Assign to: Whole family</option>
+              {members.map((m) => (
+                <option key={m.id} value={`member:${m.id}`}>Assign to: {m.name}</option>
+              ))}
+              {children.map((c) => (
+                <option key={c.id} value={`child:${c.id}`}>Assign to: {c.name}</option>
+              ))}
+            </select>
           </form>
           <div className="flex flex-col gap-0.5 max-h-[340px] overflow-y-auto">
             {allTodos.length === 0 && <p className="text-sm text-ink-soft py-4 text-center">All clear. 🎉</p>}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Quicksand } from "next/font/google";
 import "./globals.css";
 
@@ -16,6 +16,14 @@ const quicksand = Quicksand({
 export const metadata: Metadata = {
   title: "Family Hub",
   description: "A warm, collaborative planner for the whole family.",
+  appleWebApp: {
+    title: "Family Hub",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#F2785C",
 };
 
 export default function RootLayout({

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/(auth)/actions";
@@ -26,16 +27,13 @@ export default function NavBar({
   return (
     <div className="flex flex-wrap items-center justify-between gap-y-2 gap-x-4 px-4 sm:px-10 py-4 sm:py-5 border-b border-border bg-[#FFFDF9]">
       <Link href="/today" className="flex items-center gap-3 shrink-0">
-        <div className="w-10 h-10 rounded-xl bg-coral flex items-center justify-center shrink-0">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M12 3 L21 9.5 L21 20 L14 20 L14 14 L10 14 L10 20 L3 20 L3 9.5 Z"
-              stroke="white"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
+        <Image
+          src="/icons/icon-192.png"
+          alt="Family Hub"
+          width={40}
+          height={40}
+          className="w-10 h-10 rounded-xl shrink-0"
+        />
         <div>
           <div className="font-heading text-[19px] font-bold text-ink leading-tight">{familyName}</div>
           <div className="text-xs text-ink-soft leading-tight">Family Hub</div>

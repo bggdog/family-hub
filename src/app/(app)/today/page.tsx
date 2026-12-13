@@ -230,9 +230,12 @@ export default async function TodayPage() {
                     <input type="hidden" name="id" value={t.id} />
                     <input type="hidden" name="done" value={String(t.done)} />
                     <TodoCheckbox done={t.done} size="md" />
+                    {/* One line each: this is the quick list, and the full
+                        wording is on the To-Dos page. */}
                     <span
+                      title={t.label}
                       className={cn(
-                        "min-w-0 flex-1 text-sm",
+                        "min-w-0 flex-1 truncate text-sm",
                         t.done && "line-through text-muted-foreground",
                       )}
                     >

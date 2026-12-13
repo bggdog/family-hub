@@ -8,8 +8,13 @@ import {
   weekStartsBetween,
 } from "./rollover";
 import { resolveLimitsForWeek, limitsForFilter } from "./budget-limits";
+import { addDays } from "./week";
 
 const MEMBERS = ["him", "her"];
+/** The week after tracking begins — the first that can carry a balance in. */
+const SECOND_WEEK = addDays(ROLLOVER_START_WEEK, 7);
+/** A day inside the first tracked week. */
+const DAY_IN_FIRST_WEEK = addDays(ROLLOVER_START_WEEK, 3);
 const half = limitsForFilter(
   resolveLimitsForWeek([], ROLLOVER_START_WEEK),
   "her",
@@ -117,7 +122,7 @@ describe("carryIntoWeek", () => {
     const carry = carryIntoWeek({
       ...base,
       view: "ALL",
-      weekStart: "2026-11-08",
+      weekStart: SECOND_WEEK,
     });
     expect(carry.DINING).toBe(0);
   });
@@ -128,12 +133,15 @@ describe("carryIntoWeek", () => {
   });
 
   it("is zero for weeks before tracking began", () => {
-    const carry = carryIntoWeek({ ...base, weekStart: "2026-10-25" });
+    const carry = carryIntoWeek({
+      ...base,
+      weekStart: addDays(ROLLOVER_START_WEEK, -7),
+    });
     expect(carry.DINING).toBe(0);
   });
 
   it("banks an untouched first week into the second", () => {
-    const carry = carryIntoWeek({ ...base, weekStart: "2026-11-08" });
+    const carry = carryIntoWeek({ ...base, weekStart: SECOND_WEEK });
     expect(carry.DINING).toBe(37_50);
     expect(carry.GROCERIES).toBe(0);
   });
@@ -141,13 +149,13 @@ describe("carryIntoWeek", () => {
   it("counts only the viewer's share of a family expense", () => {
     const carry = carryIntoWeek({
       ...base,
-      weekStart: "2026-11-08",
+      weekStart: SECOND_WEEK,
       priorExpenses: [
         {
           ownerId: null,
           category: "DINING",
           amountCents: 6_26,
-          spentOn: "2026-11-03",
+          spentOn: DAY_IN_FIRST_WEEK,
         },
       ],
     });
@@ -158,13 +166,13 @@ describe("carryIntoWeek", () => {
   it("ignores another member's spending", () => {
     const carry = carryIntoWeek({
       ...base,
-      weekStart: "2026-11-08",
+      weekStart: SECOND_WEEK,
       priorExpenses: [
         {
           ownerId: "him",
           category: "DINING",
           amountCents: 20_00,
-          spentOn: "2026-11-03",
+          spentOn: DAY_IN_FIRST_WEEK,
         },
       ],
     });
@@ -174,9 +182,13 @@ describe("carryIntoWeek", () => {
   it("uses the limit in force for each past week", () => {
     const carry = carryIntoWeek({
       ...base,
-      weekStart: "2026-11-08",
+      weekStart: SECOND_WEEK,
       budgetRows: [
-        { category: "DINING" as const, weekStart: "2026-11-01", limitCents: 100_00 },
+        {
+          category: "DINING" as const,
+          weekStart: ROLLOVER_START_WEEK,
+          limitCents: 100_00,
+        },
       ],
     });
     // Her half of the raised $100 limit, untouched

@@ -10,9 +10,10 @@ import { getWeekStartOf } from "./week";
 
 /**
  * The first week that accrues a rollover balance. Weeks before this were not
- * tracked, so their unspent money is not carried forward.
+ * tracked here, so their unspent money is not carried forward — otherwise a
+ * family that has just started would open on a balance it never saved.
  */
-export const ROLLOVER_START_WEEK = "2026-11-01";
+export const ROLLOVER_START_WEEK = "2026-12-13";
 
 /**
  * Groceries is a fixed weekly shop rather than discretionary spending, so it

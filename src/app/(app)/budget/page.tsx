@@ -33,9 +33,6 @@ export default async function BudgetPage({ searchParams }: PageProps) {
             Run <code className="font-mono text-xs">npm run db:push</code> to
             create the expenses and category budget tables.
           </p>
-          <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
-            {data.dbError}
-          </p>
         </div>
       ) : null}
 

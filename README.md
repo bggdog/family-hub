@@ -1,8 +1,8 @@
 # Family Hub
 
-A warm, collaborative planner for the whole family — a shared calendar, household + per-child to-do lists, and a daily routine page for each kid.
+A warm, collaborative planner for the whole family — a shared calendar, household + per-child to-do lists, a daily routine page for each kid, and a weekly budget.
 
-Built with Next.js (App Router), Tailwind CSS, Drizzle ORM, and Neon Postgres.
+Built with Next.js (App Router), Tailwind CSS, shadcn/ui, Drizzle ORM, and Neon Postgres.
 
 ## Local setup
 
@@ -35,6 +35,36 @@ This repo is set up to deploy on Vercel with a Neon database. Set `DATABASE_URL`
 - **Kids** — a profile per child with a daily routine builder and their own to-do list
 - **To-Dos** — a household list plus one per family member and per child
 - **Family** — manage the household, see the invite code, add child profiles
+- **Budget** — a weekly spending tracker, folded in from the Abide app
+
+## Budget
+
+Weeks run Sunday–Saturday in `America/Chicago`, and totals come from each
+expense's date, so a new week starts fresh without deleting history.
+
+| Category | Default weekly limit |
+| --- | --- |
+| Groceries | $150 |
+| Dining Out & Fast Food | $75 |
+| Gasoline | $40 |
+| Personal & Shopping | $75 |
+| Entertainment & Misc | $50 |
+
+- An expense belongs either to one member or to the whole family. A family
+  expense is split evenly between the members when one of them views their own
+  budget, with spare cents dealt to the earliest members so the parts sum to
+  exactly what was charged. Each weekly limit is split the same way.
+- Limits are edited in **Budget → Settings** and take effect from the current
+  week onward; past weeks keep the limits they were scored against.
+- Unspent money rolls over week to week, and overspending carries forward as a
+  deficit. Groceries is excluded, since it is a fixed weekly shop.
+- The two illustrated companions react to the week — cheering when you are
+  comfortably under, sharing a slice when dining money runs low, and looking
+  shocked when you go over. They respect `prefers-reduced-motion`.
+- Budget settings also holds the light/dark toggle. Light is the default; the
+  choice is remembered per browser.
+
+Run `npm test` for the week, share, rollover and limit unit tests.
 
 ## Known simplifications for v1
 

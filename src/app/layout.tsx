@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Quicksand } from "next/font/google";
+import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
 const inter = Inter({
@@ -23,7 +24,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F2785C",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F2785C" },
+    { media: "(prefers-color-scheme: dark)", color: "#1A1513" },
+  ],
 };
 
 export default function RootLayout({
@@ -32,9 +36,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${inter.variable} ${quicksand.variable} antialiased`}>
-        {children}
+    <html lang="en" suppressHydrationWarning>
+      <body
+        className={`${inter.variable} ${quicksand.variable} bg-background text-foreground antialiased`}
+      >
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

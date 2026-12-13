@@ -1,9 +1,26 @@
-import { pgTable, text, boolean, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  boolean,
+  integer,
+  timestamp,
+  pgEnum,
+  uniqueIndex,
+  index,
+} from "drizzle-orm/pg-core";
 import { nanoid } from "nanoid";
 
 const id = () => text("id").primaryKey().$defaultFn(() => nanoid());
 
 export const ownerTypeEnum = pgEnum("owner_type", ["family", "member", "child"]);
+
+export const expenseCategoryEnum = pgEnum("expense_category", [
+  "GROCERIES",
+  "DINING",
+  "GASOLINE",
+  "PERSONAL",
+  "ENTERTAINMENT",
+]);
 
 export const families = pgTable("families", {
   id: id(),
@@ -56,6 +73,55 @@ export const events = pgTable("events", {
   ownerId: text("owner_id"), // member.id or children.id, null when ownerType = family
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+/**
+ * One logged purchase. `ownerId` names the member who spent it; null means it
+ * was logged for the whole family and is split evenly when a single member's
+ * budget is viewed on its own.
+ */
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: id(),
+    familyId: text("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+    ownerId: text("owner_id").references(() => members.id, { onDelete: "set null" }),
+    amountCents: integer("amount_cents").notNull(),
+    category: expenseCategoryEnum("category").notNull(),
+    merchant: text("merchant"),
+    spentOn: text("spent_on").notNull(), // YYYY-MM-DD
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("expenses_family_spent_on_idx").on(table.familyId, table.spentOn),
+  ],
+);
+
+/**
+ * One row records "from this week onward, this category's weekly limit is
+ * limitCents". Resolving a week means taking, per category, the newest row
+ * whose weekStart is on or before that week; weeks earlier than any row fall
+ * back to the defaults in src/lib/budget/categories.ts.
+ */
+export const categoryBudgets = pgTable(
+  "category_budgets",
+  {
+    id: id(),
+    familyId: text("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+    category: expenseCategoryEnum("category").notNull(),
+    weekStart: text("week_start").notNull(), // YYYY-MM-DD, a Sunday
+    limitCents: integer("limit_cents").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("category_budgets_family_category_week_idx").on(
+      table.familyId,
+      table.category,
+      table.weekStart,
+    ),
+  ],
+);
 
 export const todos = pgTable("todos", {
   id: id(),

@@ -7,7 +7,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { family, members } = await getFamilyData(session.familyId);
 
   return (
-    <div className="min-h-screen flex flex-col bg-cream">
+    <div className="min-h-screen flex flex-col bg-background">
       <NavBar familyName={family?.name ?? "Your Family"} members={members} />
       <div className="flex-1 w-full">{children}</div>
     </div>

@@ -6,7 +6,19 @@ import { and, asc, eq } from "drizzle-orm";
 import { requireSession } from "@/lib/auth";
 import { getFamilyData } from "@/lib/data";
 import { formatTime } from "@/lib/format";
-import { createRoutineItemAction, deleteRoutineItemAction, createTodoAction, toggleTodoAction } from "../../actions";
+import {
+  createRoutineItemAction,
+  deleteRoutineItemAction,
+  createTodoAction,
+  toggleTodoAction,
+} from "../../actions";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { panelCard, panelCardSm } from "@/components/ui/panel";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { TodoCheckbox } from "@/components/todo-checkbox";
+import { cn } from "@/lib/utils";
 
 export default async function MemberPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireSession();
@@ -30,7 +42,13 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
   const memberTodos = await db
     .select()
     .from(todos)
-    .where(and(eq(todos.familyId, session.familyId), eq(todos.ownerType, "member"), eq(todos.ownerId, id)))
+    .where(
+      and(
+        eq(todos.familyId, session.familyId),
+        eq(todos.ownerType, "member"),
+        eq(todos.ownerId, id),
+      ),
+    )
     .orderBy(asc(todos.done));
 
   return (
@@ -40,9 +58,12 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
           <Link
             key={m.id}
             href={`/family/${m.id}`}
-            className={`px-4 py-2 rounded-full font-bold text-[13px] border-2 ${
-              m.id === member.id ? "text-white border-transparent" : "bg-white border-border text-ink"
-            }`}
+            className={cn(
+              "px-4 py-2 rounded-full font-bold text-[13px] border-2 transition",
+              m.id === member.id
+                ? "text-white border-transparent"
+                : "bg-card border-border text-foreground hover:bg-muted",
+            )}
             style={m.id === member.id ? { background: m.color } : undefined}
           >
             {m.name}
@@ -50,7 +71,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
         ))}
         <Link
           href="/family"
-          className="px-4 py-2 rounded-full font-bold text-[13px] border-2 border-border bg-white text-ink-soft"
+          className="px-4 py-2 rounded-full font-bold text-[13px] border-2 border-border bg-card text-muted-foreground transition hover:bg-muted"
         >
           Family settings
         </Link>
@@ -58,112 +79,181 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
 
       <div className="flex flex-wrap gap-7">
         <div className="flex-[999_1_640px] lg:flex-[999_1_420px] xl:flex-[999_1_640px] min-w-0 flex flex-col gap-6">
-          <div className="bg-surface border border-border rounded-[20px] shadow-sm p-7 flex items-center gap-5 flex-wrap">
-            <div
-              className="w-[72px] h-[72px] rounded-full font-heading font-bold text-[26px] text-white flex items-center justify-center shrink-0"
-              style={{ background: member.color }}
-            >
-              {member.name[0]?.toUpperCase()}
-            </div>
-            <div className="flex-1 min-w-[200px]">
-              <div className="font-heading text-2xl font-bold">{member.name}</div>
-              <div className="text-[13px] text-ink-soft mt-0.5">{member.role}</div>
-            </div>
-            {member.id === session.memberId && (
-              <span className="text-[11px] font-bold text-[#45704B] bg-[#EAF3EB] px-2.5 py-1 rounded-full">You</span>
-            )}
-          </div>
-
-          <div className="bg-surface border border-border rounded-[20px] shadow-sm p-7">
-            <h2 className="font-heading text-lg font-bold mb-4">Daily routine</h2>
-            {routine.length === 0 && (
-              <p className="text-sm text-ink-soft mb-4">No routine steps yet — add the first one below.</p>
-            )}
-            <div className="flex flex-col mb-5">
-              {routine.map((r) => (
-                <div key={r.id} className="flex gap-4 py-3 border-t border-[#F3ECE1] first:border-t-0 items-start">
-                  <div className="w-14 shrink-0 text-[13px] text-ink-soft font-semibold">{formatTime(r.time)}</div>
-                  <div className="w-9 h-9 rounded-lg bg-[#FCF2DC] flex items-center justify-center text-base shrink-0">
-                    {r.icon}
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-[14.5px] font-semibold">{r.title}</div>
-                    {r.note && <div className="text-xs text-ink-soft mt-0.5">{r.note}</div>}
-                  </div>
-                  <form action={deleteRoutineItemAction}>
-                    <input type="hidden" name="id" value={r.id} />
-                    <button className="text-ink-soft hover:text-coral text-xs font-semibold px-2 py-1" aria-label="Remove step">✕</button>
-                  </form>
-                </div>
-              ))}
-            </div>
-
-            <form action={createRoutineItemAction} className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-4 border-t border-[#F3ECE1]">
-              <select
-                name="owner"
-                defaultValue={`member:${member.id}`}
-                className="col-span-2 sm:col-span-4 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral bg-white"
+          <Card className={panelCard}>
+            <CardContent className="flex w-full items-center gap-5 flex-wrap">
+              <div
+                className="w-[72px] h-[72px] rounded-full font-heading font-bold text-[26px] text-white flex items-center justify-center shrink-0"
+                style={{ background: member.color }}
               >
-                {ownerOptions.map((o) => (
-                  <option key={o.value} value={o.value}>Assign to: {o.label}</option>
+                {member.name[0]?.toUpperCase()}
+              </div>
+              <div className="flex-1 min-w-[200px]">
+                <div className="font-heading text-2xl font-bold">{member.name}</div>
+                <div className="text-[13px] text-muted-foreground mt-0.5">
+                  {member.role}
+                </div>
+              </div>
+              {member.id === session.memberId && (
+                <Badge className="bg-good-soft text-good text-[11px] font-bold">
+                  You
+                </Badge>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className={panelCard}>
+            <CardHeader>
+              <CardTitle className="text-lg font-bold">Daily routine</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {routine.length === 0 && (
+                <p className="text-sm text-muted-foreground mb-4">
+                  No routine steps yet — add the first one below.
+                </p>
+              )}
+              <div className="flex flex-col mb-5">
+                {routine.map((r) => (
+                  <div
+                    key={r.id}
+                    className="flex gap-4 py-3 border-t border-border first:border-t-0 items-start"
+                  >
+                    <div className="w-14 shrink-0 text-[13px] text-muted-foreground font-semibold">
+                      {formatTime(r.time)}
+                    </div>
+                    <div className="w-9 h-9 rounded-lg bg-warn-soft flex items-center justify-center text-base shrink-0">
+                      {r.icon}
+                    </div>
+                    <div className="flex-1">
+                      <div className="text-[14.5px] font-semibold">{r.title}</div>
+                      {r.note && (
+                        <div className="text-xs text-muted-foreground mt-0.5">{r.note}</div>
+                      )}
+                    </div>
+                    <form action={deleteRoutineItemAction}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <Button
+                        type="submit"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Remove step"
+                        className="text-muted-foreground hover:text-primary"
+                      >
+                        ✕
+                      </Button>
+                    </form>
+                  </div>
                 ))}
-              </select>
-              <input name="time" type="time" required className="col-span-1 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral" />
-              <input name="icon" placeholder="🏃" maxLength={2} className="col-span-1 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral text-center" />
-              <input name="title" placeholder="Step (e.g. Morning workout)" required className="col-span-2 sm:col-span-1 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral" />
-              <input name="note" placeholder="Note (optional)" className="col-span-2 sm:col-span-1 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral" />
-              <button className="col-span-2 sm:col-span-4 rounded-lg bg-[#FCF2DC] text-[#9C7418] font-bold text-sm py-2.5 mt-1">
-                + Add routine step
-              </button>
-            </form>
-          </div>
+              </div>
+
+              <form
+                action={createRoutineItemAction}
+                className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-4 border-t border-border"
+              >
+                <select
+                  name="owner"
+                  defaultValue={`member:${member.id}`}
+                  className="col-span-2 sm:col-span-4 h-10 rounded-lg border border-border bg-card px-3 text-sm outline-none focus:border-primary"
+                >
+                  {ownerOptions.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      Assign to: {o.label}
+                    </option>
+                  ))}
+                </select>
+                <Input name="time" type="time" required className="col-span-1 h-10 rounded-lg text-sm" />
+                <Input
+                  name="icon"
+                  placeholder="🏃"
+                  maxLength={2}
+                  className="col-span-1 h-10 rounded-lg text-center text-sm"
+                />
+                <Input
+                  name="title"
+                  placeholder="Step (e.g. Morning workout)"
+                  required
+                  className="col-span-2 sm:col-span-1 h-10 rounded-lg text-sm"
+                />
+                <Input
+                  name="note"
+                  placeholder="Note (optional)"
+                  className="col-span-2 sm:col-span-1 h-10 rounded-lg text-sm"
+                />
+                <Button
+                  type="submit"
+                  className="col-span-2 sm:col-span-4 mt-1 h-10 rounded-lg bg-warn-soft text-sm font-bold text-warn hover:bg-warn-soft/70"
+                >
+                  + Add routine step
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="flex-[1_1_300px] lg:flex-[1_1_260px] xl:flex-[1_1_300px] min-w-[280px] lg:min-w-[240px] xl:min-w-[280px] flex flex-col gap-6">
-          <div className="bg-surface border border-border rounded-[20px] shadow-sm p-6">
-            <h2 className="font-heading text-base font-bold mb-3.5">{member.name}&apos;s to-do list</h2>
-            <form action={createTodoAction} className="flex flex-col gap-2 mb-3">
-              <div className="flex gap-2">
-                <input
-                  name="label"
-                  placeholder="Add a to-do..."
-                  className="flex-1 min-w-0 text-sm rounded-lg border border-border px-3 py-2 outline-none focus:border-coral"
-                />
-                <button className="w-9 h-9 shrink-0 rounded-full text-white text-lg font-bold" style={{ background: member.color }}>+</button>
-              </div>
-              <select
-                name="owner"
-                defaultValue={`member:${member.id}`}
-                className="text-xs rounded-lg border border-border px-2.5 py-1.5 outline-none focus:border-coral bg-white text-ink-soft"
-              >
-                {ownerOptions.map((o) => (
-                  <option key={o.value} value={o.value}>Assign to: {o.label}</option>
-                ))}
-              </select>
-            </form>
-            <div className="flex flex-col gap-0.5">
-              {memberTodos.length === 0 && <p className="text-sm text-ink-soft py-3 text-center">Nothing on the list.</p>}
-              {memberTodos.map((t) => (
-                <form key={t.id} action={toggleTodoAction} className="flex items-center gap-3 py-2 px-1">
-                  <input type="hidden" name="id" value={t.id} />
-                  <input type="hidden" name="done" value={String(t.done)} />
-                  <button type="submit" className="shrink-0" aria-label="Toggle done">
+          <Card className={panelCardSm}>
+            <CardHeader>
+              <CardTitle className="font-bold">
+                {member.name}&apos;s to-do list
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form action={createTodoAction} className="flex flex-col gap-2 mb-3">
+                <div className="flex gap-2">
+                  <Input
+                    name="label"
+                    placeholder="Add a to-do..."
+                    className="h-9 flex-1 min-w-0 rounded-lg text-sm"
+                  />
+                  <Button
+                    type="submit"
+                    size="icon"
+                    aria-label="Add to-do"
+                    className="size-9 shrink-0 rounded-full text-lg font-bold text-white"
+                    style={{ background: member.color }}
+                  >
+                    +
+                  </Button>
+                </div>
+                <select
+                  name="owner"
+                  defaultValue={`member:${member.id}`}
+                  className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-muted-foreground outline-none focus:border-primary"
+                >
+                  {ownerOptions.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      Assign to: {o.label}
+                    </option>
+                  ))}
+                </select>
+              </form>
+              <div className="flex flex-col gap-0.5">
+                {memberTodos.length === 0 && (
+                  <p className="text-sm text-muted-foreground py-3 text-center">
+                    Nothing on the list.
+                  </p>
+                )}
+                {memberTodos.map((t) => (
+                  <form
+                    key={t.id}
+                    action={toggleTodoAction}
+                    className="flex items-center gap-3 py-2 px-1"
+                  >
+                    <input type="hidden" name="id" value={t.id} />
+                    <input type="hidden" name="done" value={String(t.done)} />
+                    <TodoCheckbox done={t.done} color={member.color} />
                     <span
-                      className={`w-[17px] h-[17px] rounded-md border-2 flex items-center justify-center`}
-                      style={t.done ? { background: member.color, borderColor: member.color } : { borderColor: "#EFE7DA" }}
-                    >
-                      {t.done && (
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
-                          <path d="M5 13l4 4L19 7" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
+                      className={cn(
+                        "text-[13.5px] flex-1",
+                        t.done && "line-through text-muted-foreground",
                       )}
+                    >
+                      {t.label}
                     </span>
-                  </button>
-                  <span className={`text-[13.5px] flex-1 ${t.done ? "line-through text-ink-soft" : ""}`}>{t.label}</span>
-                </form>
-              ))}
-            </div>
-          </div>
+                  </form>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

@@ -159,7 +159,7 @@ export default function TimeGrid({
   }
 
   return (
-    <div className="bg-surface border border-border rounded-[20px] shadow-sm overflow-hidden">
+    <div className="fh-card overflow-hidden">
       {showDayHeaders && (
         <div className="flex border-b border-border">
           <div className="w-11 sm:w-14 shrink-0" />
@@ -168,8 +168,8 @@ export default function TimeGrid({
               key={day.iso}
               className={`flex-1 min-w-0 text-center py-2 ${i > 0 ? "border-l border-border" : ""}`}
             >
-              <div className="text-[9px] sm:text-[10px] font-bold text-ink-soft uppercase">{day.weekdayLabel}</div>
-              <div className={`text-xs sm:text-sm font-bold ${day.isToday ? "text-coral" : ""}`}>{day.dayNumber}</div>
+              <div className="text-[9px] sm:text-[10px] font-bold text-muted-foreground uppercase">{day.weekdayLabel}</div>
+              <div className={`text-xs sm:text-sm font-bold ${day.isToday ? "text-primary" : ""}`}>{day.dayNumber}</div>
             </div>
           ))}
         </div>
@@ -177,7 +177,7 @@ export default function TimeGrid({
 
       {days.some((d) => d.events.some((e) => !e.time)) && (
         <div className="flex border-b border-border">
-          <div className="w-11 sm:w-14 shrink-0 flex items-center justify-end pr-1.5 sm:pr-2 text-[8px] sm:text-[9px] text-ink-soft font-semibold">
+          <div className="w-11 sm:w-14 shrink-0 flex items-center justify-end pr-1.5 sm:pr-2 text-[8px] sm:text-[9px] text-muted-foreground font-semibold">
             All day
           </div>
           {days.map((day, i) => (
@@ -208,7 +208,7 @@ export default function TimeGrid({
             {Array.from({ length: TOTAL_HOURS }).map((_, h) => (
               <div
                 key={h}
-                className="absolute right-1.5 sm:right-2 text-[9px] sm:text-[10px] text-ink-soft font-semibold"
+                className="absolute right-1.5 sm:right-2 text-[9px] sm:text-[10px] text-muted-foreground font-semibold"
                 style={{ top: h * HOUR_HEIGHT - 6 }}
               >
                 {h === 0 ? "" : formatHourLabel(h)}
@@ -241,8 +241,8 @@ export default function TimeGrid({
                   className="absolute left-0 right-0 z-10 pointer-events-none flex items-center"
                   style={{ top: (nowMinutes / 60) * HOUR_HEIGHT }}
                 >
-                  <div className="w-1.5 h-1.5 rounded-full bg-coral -ml-0.5 shrink-0" />
-                  <div className="h-[2px] bg-coral flex-1" />
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary -ml-0.5 shrink-0" />
+                  <div className="h-[2px] bg-primary flex-1" />
                 </div>
               )}
 
@@ -272,14 +272,14 @@ export default function TimeGrid({
 
               {drag && drag.dayIndex === i && (
                 <div
-                  className="absolute left-0.5 right-0.5 rounded-lg border border-coral pointer-events-none z-10 flex items-start justify-center"
+                  className="absolute left-0.5 right-0.5 rounded-lg border border-primary pointer-events-none z-10 flex items-start justify-center"
                   style={{
                     top: Math.min(drag.startY, drag.currentY),
                     height: Math.max(4, Math.abs(drag.currentY - drag.startY)),
                     background: "#F2785C33",
                   }}
                 >
-                  <span className="text-[10px] font-bold text-coral-dark mt-0.5">
+                  <span className="text-[10px] font-bold text-primary mt-0.5">
                     {formatTime(minutesToTime(snapMinutes(Math.min(drag.startY, drag.currentY))))}
                   </span>
                 </div>
@@ -289,10 +289,10 @@ export default function TimeGrid({
                 <form
                   onSubmit={handleCreate}
                   onPointerDown={(e) => e.stopPropagation()}
-                  className="absolute z-20 left-0.5 right-0.5 sm:right-auto sm:w-56 bg-white border-2 border-coral rounded-xl shadow-lg p-2.5 flex flex-col gap-1.5"
+                  className="absolute z-20 left-0.5 right-0.5 sm:right-auto sm:w-56 bg-card border-2 border-primary rounded-xl shadow-lg p-2.5 flex flex-col gap-1.5"
                   style={{ top: Math.max(0, draft.top) }}
                 >
-                  <div className="text-[10px] font-bold text-coral">
+                  <div className="text-[10px] font-bold text-primary">
                     {formatTime(minutesToTime(draft.startMin))} – {formatTime(minutesToTime(draft.endMin))}
                   </div>
                   <input
@@ -300,12 +300,12 @@ export default function TimeGrid({
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Event title"
-                    className="text-sm rounded-lg border border-border px-2 py-1.5 outline-none focus:border-coral"
+                    className="text-sm rounded-lg border border-border px-2 py-1.5 outline-none focus:border-primary"
                   />
                   <select
                     value={owner}
                     onChange={(e) => setOwner(e.target.value)}
-                    className="text-xs rounded-lg border border-border px-2 py-1.5 outline-none focus:border-coral bg-white"
+                    className="text-xs rounded-lg border border-border px-2 py-1.5 outline-none focus:border-primary bg-card"
                   >
                     {ownerOptions.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -317,14 +317,14 @@ export default function TimeGrid({
                     <button
                       type="submit"
                       disabled={!title.trim() || submitting}
-                      className="flex-1 rounded-lg bg-coral text-white font-bold text-xs py-1.5 disabled:opacity-50"
+                      className="flex-1 rounded-lg bg-primary text-primary-foreground font-bold text-xs py-1.5 disabled:opacity-50"
                     >
                       {submitting ? "Adding…" : "Add"}
                     </button>
                     <button
                       type="button"
                       onClick={() => setDraft(null)}
-                      className="px-2.5 rounded-lg border border-border text-xs font-semibold text-ink-soft"
+                      className="px-2.5 rounded-lg border border-border text-xs font-semibold text-muted-foreground"
                     >
                       ✕
                     </button>

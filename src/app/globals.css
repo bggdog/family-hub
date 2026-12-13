@@ -1,43 +1,276 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --color-cream: #fbf7f1;
-  --color-surface: #ffffff;
-  --color-ink: #2b2420;
-  --color-ink-soft: #8a7f72;
-  --color-border: #efe7da;
-  --color-coral: #f2785c;
-  --color-coral-dark: #c9502f;
-  --color-sage: #7ca185;
-  --color-gold: #e8b454;
-  --color-blue: #6d93b8;
-  --color-pink: #e39aa8;
-}
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-cream: var(--color-cream);
-  --color-surface: var(--color-surface);
-  --color-ink: var(--color-ink);
-  --color-ink-soft: var(--color-ink-soft);
-  --color-border: var(--color-border);
-  --color-coral: var(--color-coral);
-  --color-coral-dark: var(--color-coral-dark);
-  --color-sage: var(--color-sage);
-  --color-gold: var(--color-gold);
-  --color-blue: var(--color-blue);
-  --color-pink: var(--color-pink);
-  --font-heading: var(--font-quicksand);
   --font-sans: var(--font-inter);
+  --font-heading: var(--font-quicksand);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Family Hub brand palette, kept as named utilities (bg-coral, text-ink …) */
+  --color-cream: var(--cream);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-coral: var(--coral);
+  --color-coral-dark: var(--coral-dark);
+  --color-coral-soft: var(--coral-soft);
+  --color-sage: var(--sage);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-blue: var(--blue);
+  --color-pink: var(--pink);
+
+  /* Budget health, used by meters, numbers and companion captions */
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-over: var(--over);
+  --color-over-soft: var(--over-soft);
+
+  /* Companion colors, reused for the two figures */
+  --color-his-shirt: var(--his-shirt);
+  --color-her-dress: var(--her-dress);
+
+  /* Category accents */
+  --color-cat-groceries: var(--cat-groceries);
+  --color-cat-dining: var(--cat-dining);
+  --color-cat-gasoline: var(--cat-gasoline);
+  --color-cat-personal: var(--cat-personal);
+  --color-cat-entertainment: var(--cat-entertainment);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-body {
-  background: var(--color-cream);
-  color: var(--color-ink);
-  font-family: var(--font-inter), system-ui, sans-serif;
+:root {
+  /* Warm cream canvas, white cards, coral accent */
+  --background: #fbf7f1;
+  --foreground: #2b2420;
+  --card: #ffffff;
+  --card-foreground: #2b2420;
+  --popover: #ffffff;
+  --popover-foreground: #2b2420;
+  --primary: #f2785c;
+  --primary-foreground: #ffffff;
+  --secondary: #f4ede2;
+  --secondary-foreground: #2b2420;
+  --muted: #f4ede2;
+  --muted-foreground: #8a7f72;
+  --accent: #fde8e2;
+  --accent-foreground: #2b2420;
+  --destructive: #c9502f;
+  --border: #efe7da;
+  --input: #efe7da;
+  --ring: #f2785c;
+
+  --cream: #fbf7f1;
+  --surface: #ffffff;
+  --ink: #2b2420;
+  --ink-soft: #8a7f72;
+  --coral: #f2785c;
+  --coral-dark: #c9502f;
+  --coral-soft: #fde8e2;
+  --sage: #7ca185;
+  --gold: #e8b454;
+  --gold-soft: #fcf2dc;
+  --blue: #6d93b8;
+  --pink: #e39aa8;
+
+  --good: #4f8663;
+  --good-soft: #eaf3eb;
+  --warn: #a97a1b;
+  --warn-soft: #fcf2dc;
+  --over: #c9502f;
+  --over-soft: #fdece7;
+
+  --cat-groceries: #4f8663;
+  --cat-dining: #d4603f;
+  --cat-gasoline: #5a82a8;
+  --cat-personal: #a9688a;
+  --cat-entertainment: #b5852b;
+
+  /* Companion palette */
+  --skin-warm: #f0c3a0;
+  --skin-warm-shade: #dfa87f;
+  --hair-dark: #2f2a28;
+  --his-shirt: #6d93b8;
+  --his-pants: #3a3f4a;
+  --her-dress: #e39aa8;
+  --her-hair-tie: #e8b454;
+
+  --chart-1: #f2785c;
+  --chart-2: #7ca185;
+  --chart-3: #6d93b8;
+  --chart-4: #e8b454;
+  --chart-5: #e39aa8;
+
+  --radius: 0.75rem;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #2b2420;
+  --sidebar-primary: #f2785c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f4ede2;
+  --sidebar-accent-foreground: #2b2420;
+  --sidebar-border: #efe7da;
+  --sidebar-ring: #f2785c;
+
+  /* Soft, warm elevation instead of neutral grey shadow */
+  --shadow-warm: 0 1px 2px rgb(43 36 32 / 4%), 0 10px 28px -14px rgb(43 36 32 / 14%);
+  --shadow-warm-lg: 0 2px 4px rgb(43 36 32 / 5%), 0 18px 44px -18px rgb(43 36 32 / 18%);
 }
 
-h1, h2, h3, h4, .font-heading {
-  font-family: var(--font-quicksand), sans-serif;
+.dark {
+  --background: #1a1513;
+  --foreground: #f4efe8;
+  --card: #241e1b;
+  --card-foreground: #f4efe8;
+  --popover: #241e1b;
+  --popover-foreground: #f4efe8;
+  --primary: #f28b70;
+  --primary-foreground: #1a1513;
+  --secondary: #2f2724;
+  --secondary-foreground: #f4efe8;
+  --muted: #2f2724;
+  --muted-foreground: #a99d91;
+  --accent: #3a2a25;
+  --accent-foreground: #f28b70;
+  --destructive: #ef7a5c;
+  --border: rgb(255 255 255 / 10%);
+  --input: rgb(255 255 255 / 14%);
+  --ring: #f28b70;
+
+  --cream: #1a1513;
+  --surface: #241e1b;
+  --ink: #f4efe8;
+  --ink-soft: #a99d91;
+  --coral: #f28b70;
+  --coral-dark: #ef7a5c;
+  --coral-soft: #3a2a25;
+  --sage: #8fb599;
+  --gold: #efc571;
+  --gold-soft: #332a16;
+  --blue: #84a8cb;
+  --pink: #eaa9b6;
+
+  --good: #7fc096;
+  --good-soft: #1a2e20;
+  --warn: #e3ab3f;
+  --warn-soft: #332a16;
+  --over: #ef7a5c;
+  --over-soft: #3a1f19;
+
+  --cat-groceries: #7fc096;
+  --cat-dining: #ef8e6c;
+  --cat-gasoline: #84a8cb;
+  --cat-personal: #d195b1;
+  --cat-entertainment: #e3ab3f;
+
+  --skin-warm: #e0b393;
+  --skin-warm-shade: #c69472;
+  --hair-dark: #232020;
+  --his-shirt: #84a8cb;
+  --his-pants: #2f3440;
+  --her-dress: #eaa9b6;
+  --her-hair-tie: #efc571;
+
+  --chart-1: #f28b70;
+  --chart-2: #8fb599;
+  --chart-3: #84a8cb;
+  --chart-4: #efc571;
+  --chart-5: #eaa9b6;
+
+  --sidebar: #241e1b;
+  --sidebar-foreground: #f4efe8;
+  --sidebar-primary: #f28b70;
+  --sidebar-primary-foreground: #1a1513;
+  --sidebar-accent: #2f2724;
+  --sidebar-accent-foreground: #f4efe8;
+  --sidebar-border: rgb(255 255 255 / 10%);
+  --sidebar-ring: #f28b70;
+
+  --shadow-warm: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 28px -14px rgb(0 0 0 / 50%);
+  --shadow-warm-lg: 0 2px 4px rgb(0 0 0 / 35%), 0 18px 44px -18px rgb(0 0 0 / 55%);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-inter), system-ui, sans-serif;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-heading {
+    font-family: var(--font-quicksand), sans-serif;
+  }
+}
+
+/* A warm card surface: white on cream in light, soft brown-slate in dark. */
+@utility fh-card {
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-warm);
+}
+
+@utility fh-card-lg {
+  box-shadow: var(--shadow-warm-lg);
+}
+
+/* Barely-there paper warmth on the budget canvas. */
+@utility fh-paper {
+  background-image: radial-gradient(
+      circle at 18% 12%,
+      rgb(242 120 92 / 6%) 0%,
+      transparent 42%
+    ),
+    radial-gradient(circle at 85% 0%, rgb(124 161 133 / 6%) 0%, transparent 38%);
 }
 
 .scrollbar-none {
@@ -46,4 +279,24 @@ h1, h2, h3, h4, .font-heading {
 }
 .scrollbar-none::-webkit-scrollbar {
   display: none;
+}
+
+input[type="date"],
+input[type="time"] {
+  color-scheme: light;
+}
+
+.dark input[type="date"],
+.dark input[type="time"] {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

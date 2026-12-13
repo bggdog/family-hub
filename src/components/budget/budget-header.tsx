@@ -130,7 +130,7 @@ export function BudgetHeader({
       </nav>
 
       {/* Whose budget is on screen */}
-      <div className="scrollbar-none -mx-1 flex gap-1 overflow-x-auto rounded-full bg-muted p-1">
+      <div className="scrollbar-none flex w-full gap-1 overflow-x-auto rounded-full bg-muted p-1 sm:w-fit">
         <FilterTab
           href={withParams(pathname, { person: null })}
           label="Everyone"
@@ -166,7 +166,8 @@ function FilterTab({
       href={href}
       aria-current={active ? "true" : undefined}
       className={cn(
-        "relative flex-1 shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-center text-xs font-bold transition-colors",
+        // Even thirds on a phone; sized to the name on anything wider.
+        "relative flex-1 shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5",
         active ? "text-primary-foreground" : "text-muted-foreground",
       )}
     >

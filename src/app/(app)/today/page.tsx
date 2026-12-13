@@ -232,17 +232,20 @@ export default async function TodayPage() {
                     <TodoCheckbox done={t.done} size="md" />
                     <span
                       className={cn(
-                        "text-sm flex-1",
+                        "min-w-0 flex-1 text-sm",
                         t.done && "line-through text-muted-foreground",
                       )}
                     >
                       {t.label}
                     </span>
+                    {/* First name only, and never wider than a third of the
+                        row — the label is what people are reading. */}
                     <span
-                      className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0"
+                      title={owner.name}
+                      className="max-w-[33%] shrink-0 truncate rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                       style={{ background: owner.color + "22", color: owner.color }}
                     >
-                      {owner.name}
+                      {owner.type === "family" ? "Family" : owner.name.split(" ")[0]}
                     </span>
                   </form>
                 );

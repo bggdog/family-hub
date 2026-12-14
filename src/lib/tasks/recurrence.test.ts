@@ -131,6 +131,85 @@ describe("monthly", () => {
   });
 });
 
+describe("custom days of the week", () => {
+  const monWed = (over = {}) =>
+    rule({ freq: "custom", byWeekdays: [1, 3], startDate: "2026-12-14", ...over });
+
+  it("falls only on the chosen days", () => {
+    // 14 Dec is a Monday.
+    expect(occurrencesBetween(monWed(), "2026-12-14", "2026-12-27")).toEqual([
+      "2026-12-14",
+      "2026-12-16",
+      "2026-12-21",
+      "2026-12-23",
+    ]);
+  });
+
+  it("never starts before the series does", () => {
+    expect(occurrencesBetween(monWed(), "2026-12-07", "2026-12-17")).toEqual([
+      "2026-12-14",
+      "2026-12-16",
+    ]);
+  });
+
+  it("respects an end date", () => {
+    expect(
+      occurrencesBetween(
+        monWed({ endDate: "2026-12-21" }),
+        "2026-12-14",
+        "2026-12-31",
+      ),
+    ).toEqual(["2026-12-14", "2026-12-16", "2026-12-21"]);
+  });
+
+  it("produces nothing when no days are chosen", () => {
+    expect(
+      occurrencesBetween(monWed({ byWeekdays: [] }), "2026-12-14", "2026-12-31"),
+    ).toEqual([]);
+    expect(
+      occurrencesBetween(monWed({ byWeekdays: null }), "2026-12-14", "2026-12-31"),
+    ).toEqual([]);
+  });
+
+  it("handles a single chosen day", () => {
+    expect(
+      occurrencesBetween(
+        monWed({ byWeekdays: [0] }),
+        "2026-12-14",
+        "2026-12-28",
+      ),
+    ).toEqual(["2026-12-20", "2026-12-27"]);
+  });
+
+  it("works with occursOn and the next-occurrence helper", () => {
+    expect(occursOn(monWed(), "2026-12-16")).toBe(true);
+    expect(occursOn(monWed(), "2026-12-17")).toBe(false);
+    expect(nextOccurrenceOnOrAfter(monWed(), "2026-12-17")).toBe("2026-12-21");
+  });
+});
+
+describe("weekday parsing and description", () => {
+  it("round-trips the stored form", async () => {
+    const { parseWeekdays, serializeWeekdays } = await import("./recurrence");
+    expect(parseWeekdays("1,3")).toEqual([1, 3]);
+    expect(parseWeekdays("3,1,3")).toEqual([1, 3]);
+    expect(parseWeekdays("")).toEqual([]);
+    expect(parseWeekdays(null)).toEqual([]);
+    expect(parseWeekdays("9,x,2")).toEqual([2]);
+    expect(serializeWeekdays([3, 1])).toBe("1,3");
+  });
+
+  it("reads the way someone would say it", async () => {
+    const { describeRecurrence, describeWeekdays } = await import("./recurrence");
+    expect(describeWeekdays([1])).toBe("Mon");
+    expect(describeWeekdays([1, 3])).toBe("Mon & Wed");
+    expect(describeWeekdays([1, 3, 5])).toBe("Mon, Wed & Fri");
+    expect(describeWeekdays([0, 1, 2, 3, 4, 5, 6])).toBe("Every day");
+    expect(describeRecurrence("custom", [2, 4])).toBe("Tue & Thu");
+    expect(describeRecurrence("weekly", null)).toBe("Every week");
+  });
+});
+
 describe("window handling", () => {
   it("returns nothing when the range is backwards", () => {
     expect(occurrencesBetween(rule(), "2026-12-20", "2026-12-10")).toEqual([]);

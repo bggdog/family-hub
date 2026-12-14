@@ -10,6 +10,7 @@ import {
   toggleTodoAction,
 } from "../../app/(app)/actions";
 import { FREQ_LABELS, TASK_FREQS } from "@/lib/tasks/recurrence";
+import { WeekdayPicker } from "@/components/tasks/weekday-picker";
 import { Check, Repeat } from "lucide-react";
 
 const HOUR_HEIGHT = 48; // px per hour
@@ -98,6 +99,7 @@ export default function TimeGrid({
   const [owner, setOwner] = useState("family");
   const [kind, setKind] = useState<DraftKind>("event");
   const [repeat, setRepeat] = useState("none");
+  const [weekdays, setWeekdays] = useState<number[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -181,6 +183,9 @@ export default function TimeGrid({
         // Tasks carry a label and an optional repeat; events have neither.
         fd.set("label", title.trim());
         fd.set("repeat", repeat);
+        if (repeat === "custom") {
+          for (const day of weekdays) fd.append("weekdays", String(day));
+        }
         await createTaskAction(fd);
       } else {
         fd.set("title", title.trim());
@@ -190,6 +195,7 @@ export default function TimeGrid({
       setSubmitting(false);
       setDraft(null);
       setRepeat("none");
+      setWeekdays([]);
       router.refresh();
     }
   }
@@ -483,10 +489,22 @@ export default function TimeGrid({
                     </select>
                   )}
 
+                  {kind === "task" && repeat === "custom" && (
+                    <WeekdayPicker
+                      value={weekdays}
+                      onChange={setWeekdays}
+                      compact
+                    />
+                  )}
+
                   <div className="flex gap-1.5 mt-0.5">
                     <button
                       type="submit"
-                      disabled={!title.trim() || submitting}
+                      disabled={
+                        !title.trim() ||
+                        submitting ||
+                        (kind === "task" && repeat === "custom" && weekdays.length === 0)
+                      }
                       className="flex-1 rounded-lg bg-primary text-primary-foreground font-bold text-xs py-1.5 disabled:opacity-50"
                     >
                       {submitting ? "Adding…" : "Add"}

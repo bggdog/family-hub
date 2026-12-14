@@ -6,7 +6,7 @@ import {
 import { TodoCheckbox } from "@/components/todo-checkbox";
 import { formatTime } from "@/lib/format";
 import type { TaskOccurrence } from "@/lib/tasks/store";
-import { FREQ_SHORT, type TaskFreq } from "@/lib/tasks/recurrence";
+import { describeRecurrence, type TaskFreq } from "@/lib/tasks/recurrence";
 import { cn } from "@/lib/utils";
 
 /**
@@ -64,7 +64,7 @@ export function TaskRow({
 
       {task.freq ? (
         <span
-          title={FREQ_SHORT[task.freq as TaskFreq]}
+          title={describeRecurrence(task.freq as TaskFreq, task.byWeekdays)}
           className="flex shrink-0 items-center gap-0.5 text-[10px] font-bold text-muted-foreground"
         >
           <Repeat className="size-3" />

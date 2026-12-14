@@ -74,6 +74,10 @@ const statements = [
      ON "task_completions" ("series_id", "occurrence_date")`,
 
   `CREATE INDEX IF NOT EXISTS "todos_family_due_date_idx" ON "todos" ("family_id", "due_date")`,
+
+  // --- Repeats on chosen days of the week ---
+  `ALTER TYPE "public"."task_freq" ADD VALUE IF NOT EXISTS 'custom'`,
+  `ALTER TABLE "task_series" ADD COLUMN IF NOT EXISTS "by_weekdays" text`,
 ];
 
 const url = process.env.DATABASE_URL;

@@ -7,6 +7,7 @@ import { createEventAction, createTaskAction } from "@/app/(app)/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FREQ_LABELS, TASK_FREQS } from "@/lib/tasks/recurrence";
+import { WeekdayPicker } from "@/components/tasks/weekday-picker";
 import { cn } from "@/lib/utils";
 
 type OwnerOption = { value: string; label: string };
@@ -34,6 +35,10 @@ export function AddToCalendarForm({
   const [owner, setOwner] = useState("family");
   const [repeat, setRepeat] = useState("none");
   const [endDate, setEndDate] = useState("");
+  const [weekdays, setWeekdays] = useState<number[]>([]);
+
+  // A custom repeat with no days picked would never come round.
+  const incomplete = repeat === "custom" && weekdays.length === 0;
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,6 +54,9 @@ export function AddToCalendarForm({
         fd.set("label", title.trim());
         fd.set("repeat", repeat);
         if (repeat !== "none" && endDate) fd.set("endDate", endDate);
+        if (repeat === "custom") {
+          for (const day of weekdays) fd.append("weekdays", String(day));
+        }
         await createTaskAction(fd);
       } else {
         fd.set("title", title.trim());
@@ -129,6 +137,15 @@ export function AddToCalendarForm({
             ))}
           </select>
 
+          {repeat === "custom" && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-semibold text-muted-foreground">
+                Repeats on
+              </span>
+              <WeekdayPicker value={weekdays} onChange={setWeekdays} />
+            </div>
+          )}
+
           {repeat !== "none" && (
             <label className="flex flex-col gap-1 text-[11px] font-semibold text-muted-foreground">
               Until (optional)
@@ -146,7 +163,7 @@ export function AddToCalendarForm({
 
       <Button
         type="submit"
-        disabled={pending || !title.trim()}
+        disabled={pending || !title.trim() || incomplete}
         className="mt-1 h-10 rounded-lg text-sm font-bold"
       >
         {pending ? "Adding…" : kind === "task" ? "Add task" : "Add to calendar"}

@@ -21,6 +21,7 @@ export const taskFreqEnum = pgEnum("task_freq", [
   "weekly",
   "biweekly",
   "monthly",
+  "custom",
 ]);
 
 export const expenseCategoryEnum = pgEnum("expense_category", [
@@ -167,6 +168,8 @@ export const taskSeries = pgTable(
     ownerId: text("owner_id"),
     label: text("label").notNull(),
     freq: taskFreqEnum("freq").notNull(),
+    /** Days of the week a "custom" rule falls on, as "1,3" with 0 = Sunday. */
+    byWeekdays: text("by_weekdays"),
     startDate: text("start_date").notNull(), // YYYY-MM-DD, the first occurrence
     endDate: text("end_date"), // optional last date, inclusive
     dueTime: text("due_time"), // HH:MM

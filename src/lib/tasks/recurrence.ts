@@ -9,7 +9,13 @@ import {
   weekdayOf,
 } from "@/lib/dates";
 
-export type TaskFreq = "daily" | "weekdays" | "weekly" | "biweekly" | "monthly";
+export type TaskFreq =
+  | "daily"
+  | "weekdays"
+  | "weekly"
+  | "biweekly"
+  | "monthly"
+  | "custom";
 
 export const TASK_FREQS: readonly TaskFreq[] = [
   "daily",
@@ -17,6 +23,7 @@ export const TASK_FREQS: readonly TaskFreq[] = [
   "weekly",
   "biweekly",
   "monthly",
+  "custom",
 ];
 
 export const FREQ_LABELS: Record<TaskFreq, string> = {
@@ -25,6 +32,7 @@ export const FREQ_LABELS: Record<TaskFreq, string> = {
   weekly: "Every week",
   biweekly: "Every 2 weeks",
   monthly: "Every month",
+  custom: "Certain days each week…",
 };
 
 /** Short form for a chip next to a task. */
@@ -34,7 +42,56 @@ export const FREQ_SHORT: Record<TaskFreq, string> = {
   weekly: "Weekly",
   biweekly: "2-weekly",
   monthly: "Monthly",
+  custom: "Chosen days",
 };
+
+export const WEEKDAY_NAMES = [
+  "Sun",
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+] as const;
+
+/** Initials for the day picker; Tue/Thu and Sat/Sun repeat by design. */
+export const WEEKDAY_INITIALS = ["S", "M", "T", "W", "T", "F", "S"] as const;
+
+/** "1,3" as stored becomes [1, 3]; anything malformed becomes []. */
+export function parseWeekdays(raw: string | null | undefined): number[] {
+  if (!raw) return [];
+  const days = raw
+    .split(",")
+    .map((part) => Number.parseInt(part.trim(), 10))
+    .filter((n) => Number.isInteger(n) && n >= 0 && n <= 6);
+  return [...new Set(days)].sort((a, b) => a - b);
+}
+
+export function serializeWeekdays(days: number[]): string {
+  return [...new Set(days)]
+    .filter((n) => Number.isInteger(n) && n >= 0 && n <= 6)
+    .sort((a, b) => a - b)
+    .join(",");
+}
+
+/** "Mon & Wed", "Mon, Wed & Fri" — how the repeat reads in a list. */
+export function describeWeekdays(days: number[]): string {
+  const names = days.map((d) => WEEKDAY_NAMES[d]);
+  if (names.length === 0) return "No days";
+  if (names.length === 1) return names[0];
+  if (names.length === 7) return "Every day";
+  return `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`;
+}
+
+/** What to show for a repeat rule, resolving custom days to their names. */
+export function describeRecurrence(
+  freq: TaskFreq,
+  byWeekdays: number[] | null | undefined,
+): string {
+  if (freq === "custom") return describeWeekdays(byWeekdays ?? []);
+  return FREQ_LABELS[freq];
+}
 
 export function isTaskFreq(value: string): value is TaskFreq {
   return (TASK_FREQS as readonly string[]).includes(value);
@@ -46,6 +103,11 @@ export type SeriesRule = {
   startDate: string;
   /** Inclusive last date, or null for "forever". */
   endDate?: string | null;
+  /**
+   * Days of the week a "custom" rule falls on, 0 = Sunday. Ignored by every
+   * other frequency.
+   */
+  byWeekdays?: number[] | null;
 };
 
 /**
@@ -112,6 +174,20 @@ export function occurrencesBetween(
         date = addDays(date, step)
       ) {
         push(date);
+      }
+      break;
+    }
+
+    case "custom": {
+      // Picked days of the week, every week: "Mondays and Wednesdays".
+      const days = new Set(rule.byWeekdays ?? []);
+      if (days.size === 0) break;
+      for (
+        let date = windowStart;
+        date <= windowEnd && dates.length < MAX_OCCURRENCES;
+        date = addDays(date, 1)
+      ) {
+        if (days.has(weekdayOf(date))) push(date);
       }
       break;
     }

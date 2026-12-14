@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, gte, isNotNull, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { taskCompletions, taskSeries, todos } from "@/db/schema";
-import { occurrencesBetween, type TaskFreq } from "./recurrence";
+import { occurrencesBetween, parseWeekdays, type TaskFreq } from "./recurrence";
 
 export type TaskOwner = {
   ownerType: "family" | "member" | "child";
@@ -24,6 +24,8 @@ export type TaskOccurrence = TaskOwner & {
   time: string | null;
   done: boolean;
   freq: TaskFreq | null;
+  /** Days a custom repeat falls on, so a row can describe itself. */
+  byWeekdays: number[] | null;
 };
 
 function sortTasks(a: TaskOccurrence, b: TaskOccurrence): number {
@@ -88,13 +90,20 @@ export async function loadTasksInRange(
     time: todo.dueTime,
     done: todo.done,
     freq: null,
+    byWeekdays: null,
     ownerType: todo.ownerType,
     ownerId: todo.ownerId,
   }));
 
   for (const row of series) {
+    const byWeekdays = parseWeekdays(row.byWeekdays);
     const dates = occurrencesBetween(
-      { freq: row.freq, startDate: row.startDate, endDate: row.endDate },
+      {
+        freq: row.freq,
+        startDate: row.startDate,
+        endDate: row.endDate,
+        byWeekdays,
+      },
       from,
       to,
     );
@@ -108,6 +117,7 @@ export async function loadTasksInRange(
         time: row.dueTime,
         done: doneKeys.has(`${row.id}:${date}`),
         freq: row.freq,
+        byWeekdays,
         ownerType: row.ownerType,
         ownerId: row.ownerId,
       });

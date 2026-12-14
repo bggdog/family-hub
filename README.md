@@ -49,9 +49,11 @@ Ticking off one occurrence writes a row to `task_completions` keyed by series
 and date. That means checking off this Tuesday leaves next Tuesday alone, and
 the gaps are a record of which weeks were missed.
 
-Repeat options are daily, weekdays, weekly, every two weeks, and monthly.
-Monthly keeps the day of the month and clamps to the last day in shorter months,
-so a task set for the 31st still lands in February.
+Repeat options are daily, weekdays, weekly, every two weeks, monthly, and
+chosen days of the week — "Mondays and Wednesdays". Monthly keeps the day of the
+month and clamps to the last day in shorter months, so a task set for the 31st
+still lands in February. Chosen days are stored as `by_weekdays` ("1,3", Sunday
+being 0) and a custom repeat with no days selected cannot be saved.
 
 Tasks with a due date appear on the calendar alongside events — outlined with a
 tick box rather than filled — and can be ticked off from the week and day views.

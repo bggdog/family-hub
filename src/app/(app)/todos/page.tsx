@@ -11,7 +11,7 @@ import {
 } from "../actions";
 import { loadTasksInRange, loadTaskSeries } from "@/lib/tasks/store";
 import { TaskRow } from "@/components/tasks/task-row";
-import { FREQ_LABELS } from "@/lib/tasks/recurrence";
+import { describeRecurrence, parseWeekdays } from "@/lib/tasks/recurrence";
 import { todayISO, formatDateShort } from "@/lib/format";
 import { addDays } from "@/lib/dates";
 import { Repeat } from "lucide-react";
@@ -185,7 +185,7 @@ export default async function TodosPage() {
                             {r.label}
                           </span>
                           <span className="shrink-0 text-[11px] text-muted-foreground">
-                            {FREQ_LABELS[r.freq]}
+                            {describeRecurrence(r.freq, parseWeekdays(r.byWeekdays))}
                           </span>
                           <form action={deleteTaskSeriesAction}>
                             <input type="hidden" name="id" value={r.id} />

@@ -13,7 +13,8 @@ import { and, eq } from "drizzle-orm";
 import { requireSession } from "@/lib/auth";
 import { parseOwner } from "@/lib/owner";
 import { isIsoDate } from "@/lib/dates";
-import { isTaskFreq } from "@/lib/tasks/recurrence";
+import { todayISO } from "@/lib/format";
+import { isTaskFreq, serializeWeekdays } from "@/lib/tasks/recurrence";
 import { revalidatePath } from "next/cache";
 
 /** Everywhere a task can show up. */
@@ -182,8 +183,14 @@ export async function createTaskAction(formData: FormData) {
 
   if (repeat !== "none" && isTaskFreq(repeat)) {
     // A repeat needs a first date; without one, start it today.
-    const startDate = date ?? new Date().toISOString().slice(0, 10);
+    const startDate = date ?? todayISO();
     if (endDate && endDate < startDate) return;
+
+    // "Mondays and Wednesdays" is meaningless without any days picked.
+    const byWeekdays = serializeWeekdays(
+      formData.getAll("weekdays").map((d) => Number.parseInt(String(d), 10)),
+    );
+    if (repeat === "custom" && !byWeekdays) return;
 
     await db.insert(taskSeries).values({
       familyId: session.familyId,
@@ -194,6 +201,7 @@ export async function createTaskAction(formData: FormData) {
       startDate,
       endDate,
       dueTime: time,
+      byWeekdays: repeat === "custom" ? byWeekdays : null,
     });
   } else {
     await db.insert(todos).values({

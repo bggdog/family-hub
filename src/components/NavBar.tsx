@@ -3,8 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
+import { LogOut } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
-import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 type NavMember = { id: string; name: string; color: string };
@@ -45,34 +54,7 @@ export default function NavBar({
         </div>
       </Link>
 
-      <div className="flex items-center gap-3 shrink-0">
-        <div className="flex">
-          {members.slice(0, 4).map((m, i) => (
-            <div
-              key={m.id}
-              className="w-9 h-9 rounded-full font-heading font-bold text-[13px] text-white border-2 border-card flex items-center justify-center shrink-0"
-              style={{
-                background: m.color,
-                marginRight: i === members.length - 1 ? 0 : -8,
-              }}
-              title={m.name}
-            >
-              {m.name[0]?.toUpperCase()}
-            </div>
-          ))}
-        </div>
-        <form action={logoutAction}>
-          <Button
-            type="submit"
-            variant="ghost"
-            className="h-9 rounded-lg px-3 text-xs font-semibold text-muted-foreground hover:text-foreground"
-          >
-            Log out
-          </Button>
-        </form>
-      </div>
-
-      <nav className="order-3 w-full sm:order-none sm:w-auto flex gap-1 overflow-x-auto sm:overflow-visible scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0">
+      <nav className="order-3 w-full sm:order-none sm:w-auto sm:ml-auto flex gap-1 overflow-x-auto sm:overflow-visible scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0">
         {LINKS.map((l) => {
           const active = pathname?.startsWith(l.href);
           return (
@@ -92,6 +74,96 @@ export default function NavBar({
           );
         })}
       </nav>
+
+      <AccountMenu familyName={familyName} members={members} />
     </div>
+  );
+}
+
+/**
+ * The avatar stack doubles as the account menu.
+ *
+ * It opens on hover for a mouse and on tap for a phone, where there is no
+ * hover at all — losing the only way to sign out on a touch screen would be a
+ * poor trade for a tidier bar. Closing is delayed slightly so the pointer can
+ * cross the gap into the menu without it vanishing.
+ */
+function AccountMenu({
+  familyName,
+  members,
+}: {
+  familyName: string;
+  members: NavMember[];
+}) {
+  const [open, setOpen] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function cancelClose() {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  }
+
+  function scheduleClose() {
+    cancelClose();
+    closeTimer.current = setTimeout(() => setOpen(false), 140);
+  }
+
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <div
+        className="shrink-0"
+        onMouseEnter={() => {
+          cancelClose();
+          setOpen(true);
+        }}
+        onMouseLeave={scheduleClose}
+      >
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label="Account menu"
+            className="flex items-center rounded-full p-0.5 outline-none transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {members.slice(0, 4).map((m, i) => (
+              <span
+                key={m.id}
+                className="w-9 h-9 rounded-full font-heading font-bold text-[13px] text-white border-2 border-card flex items-center justify-center shrink-0"
+                style={{
+                  background: m.color,
+                  marginRight: i === Math.min(members.length, 4) - 1 ? 0 : -8,
+                }}
+                title={m.name}
+              >
+                {m.name[0]?.toUpperCase()}
+              </span>
+            ))}
+          </button>
+        </DropdownMenuTrigger>
+      </div>
+
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className="w-48"
+        onMouseEnter={cancelClose}
+        onMouseLeave={scheduleClose}
+      >
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+          Signed in to{" "}
+          <span className="font-semibold text-foreground">{familyName}</span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <form action={logoutAction}>
+          <DropdownMenuItem asChild>
+            <button type="submit" className="w-full cursor-pointer">
+              <LogOut className="size-4" />
+              Log out
+            </button>
+          </DropdownMenuItem>
+        </form>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

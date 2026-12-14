@@ -7,10 +7,10 @@ import {
   createTodoAction,
   toggleTodoAction,
   deleteTodoAction,
-  deleteTaskSeriesAction,
 } from "../actions";
 import { loadTasksInRange, loadTaskSeries } from "@/lib/tasks/store";
 import { TaskRow } from "@/components/tasks/task-row";
+import { TaskDeleteButton } from "@/components/tasks/task-delete-button";
 import { describeRecurrence, parseWeekdays } from "@/lib/tasks/recurrence";
 import { todayISO, formatDateShort } from "@/lib/format";
 import { addDays } from "@/lib/dates";
@@ -187,18 +187,11 @@ export default async function TodosPage() {
                           <span className="shrink-0 text-[11px] text-muted-foreground">
                             {describeRecurrence(r.freq, parseWeekdays(r.byWeekdays))}
                           </span>
-                          <form action={deleteTaskSeriesAction}>
-                            <input type="hidden" name="id" value={r.id} />
-                            <Button
-                              type="submit"
-                              variant="ghost"
-                              size="icon-xs"
-                              aria-label={`Stop repeating ${r.label}`}
-                              className="text-muted-foreground hover:text-primary"
-                            >
-                              ✕
-                            </Button>
-                          </form>
+                          <TaskDeleteButton
+                            kind="series"
+                            id={r.id}
+                            label={r.label}
+                          />
                         </div>
                       ))}
                   </div>

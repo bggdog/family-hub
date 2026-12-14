@@ -11,6 +11,7 @@ import {
 } from "../../app/(app)/actions";
 import { FREQ_LABELS, TASK_FREQS } from "@/lib/tasks/recurrence";
 import { WeekdayPicker } from "@/components/tasks/weekday-picker";
+import { TaskDeleteButton } from "@/components/tasks/task-delete-button";
 import { toggleWeekday } from "@/lib/tasks/recurrence";
 import { Check, Repeat } from "lucide-react";
 
@@ -263,32 +264,43 @@ export default function TimeGrid({
               {day.tasks
                 .filter((t) => !t.time)
                 .map((task) => (
-                  <button
+                  <div
                     key={task.key}
-                    type="button"
-                    onPointerDown={(ev) => ev.stopPropagation()}
-                    onClick={() => toggleTask(task, day.iso)}
-                    title={`${task.label} · ${task.ownerName}`}
-                    className="flex items-center gap-1 rounded-md border border-dashed px-1 py-0.5 text-left"
+                    className="group/task flex items-center gap-1 rounded-md border border-dashed px-1 py-0.5"
                     style={{ borderColor: task.ownerColor, color: task.ownerColor }}
                   >
-                    <span
-                      className="flex size-2.5 shrink-0 items-center justify-center rounded-[3px] border"
-                      style={{
-                        borderColor: task.ownerColor,
-                        background: task.done ? task.ownerColor : "transparent",
-                      }}
+                    <button
+                      type="button"
+                      onPointerDown={(ev) => ev.stopPropagation()}
+                      onClick={() => toggleTask(task, day.iso)}
+                      title={`${task.label} · ${task.ownerName}`}
+                      className="flex min-w-0 flex-1 items-center gap-1 text-left"
                     >
-                      {task.done ? (
-                        <Check className="size-2 text-white" strokeWidth={4} />
-                      ) : null}
-                    </span>
-                    <span
-                      className={`truncate text-[9px] font-bold sm:text-[10px] ${task.done ? "line-through opacity-60" : ""}`}
-                    >
-                      {task.label}
-                    </span>
-                  </button>
+                      <span
+                        className="flex size-2.5 shrink-0 items-center justify-center rounded-[3px] border"
+                        style={{
+                          borderColor: task.ownerColor,
+                          background: task.done ? task.ownerColor : "transparent",
+                        }}
+                      >
+                        {task.done ? (
+                          <Check className="size-2 text-white" strokeWidth={4} />
+                        ) : null}
+                      </span>
+                      <span
+                        className={`truncate text-[9px] font-bold sm:text-[10px] ${task.done ? "line-through opacity-60" : ""}`}
+                      >
+                        {task.label}
+                      </span>
+                    </button>
+                    <TaskDeleteButton
+                      kind={task.kind}
+                      id={task.id}
+                      label={task.label}
+                      iconClassName="size-2.5"
+                      className="opacity-0 focus-visible:opacity-100 group-hover/task:opacity-100"
+                    />
+                  </div>
                 ))}
             </div>
           ))}
@@ -368,15 +380,18 @@ export default function TimeGrid({
                 .map((task) => {
                   const top = (parseTimeToMinutes(task.time!) / 60) * HOUR_HEIGHT;
                   return (
-                    <button
+                    <div
                       key={task.key}
-                      type="button"
-                      onPointerDown={(ev) => ev.stopPropagation()}
-                      onClick={() => toggleTask(task, day.iso)}
-                      title={`${task.label} · ${task.ownerName}`}
-                      className="absolute left-0.5 right-0.5 z-[5] flex items-start gap-1 overflow-hidden rounded-md border border-dashed bg-card/80 px-1 py-1 text-left sm:left-1 sm:right-1"
+                      className="group/task absolute left-0.5 right-0.5 z-[5] flex items-start gap-1 overflow-hidden rounded-md border border-dashed bg-card/80 px-1 py-1 sm:left-1 sm:right-1"
                       style={{ top, height: 40, borderColor: task.ownerColor }}
                     >
+                      <button
+                        type="button"
+                        onPointerDown={(ev) => ev.stopPropagation()}
+                        onClick={() => toggleTask(task, day.iso)}
+                        title={`${task.label} · ${task.ownerName}`}
+                        className="flex min-w-0 flex-1 items-start gap-1 text-left"
+                      >
                       <span
                         className="mt-0.5 flex size-3 shrink-0 items-center justify-center rounded-[4px] border"
                         style={{
@@ -402,13 +417,21 @@ export default function TimeGrid({
                           {task.label}
                         </span>
                       </span>
+                      </button>
                       {task.freq ? (
                         <Repeat
                           className="mt-0.5 size-2.5 shrink-0 opacity-70"
                           style={{ color: task.ownerColor }}
                         />
                       ) : null}
-                    </button>
+                      <TaskDeleteButton
+                        kind={task.kind}
+                        id={task.id}
+                        label={task.label}
+                        iconClassName="size-3"
+                        className="mt-0.5 opacity-0 focus-visible:opacity-100 group-hover/task:opacity-100"
+                      />
+                    </div>
                   );
                 })}
 

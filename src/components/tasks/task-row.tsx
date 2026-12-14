@@ -4,6 +4,7 @@ import {
   toggleTodoAction,
 } from "@/app/(app)/actions";
 import { TodoCheckbox } from "@/components/todo-checkbox";
+import { TaskDeleteButton } from "@/components/tasks/task-delete-button";
 import { formatTime } from "@/lib/format";
 import type { TaskOccurrence } from "@/lib/tasks/store";
 import { describeRecurrence, type TaskFreq } from "@/lib/tasks/recurrence";
@@ -20,12 +21,14 @@ export function TaskRow({
   ownerColor,
   ownerName,
   dateLabel,
+  deletable = true,
 }: {
   task: TaskOccurrence;
   ownerColor: string;
   ownerName?: string;
   /** Shown when the row is not obviously about today. */
   dateLabel?: string;
+  deletable?: boolean;
 }) {
   const isSeries = task.kind === "series";
 
@@ -75,6 +78,10 @@ export function TaskRow({
         <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
           {dateLabel}
         </span>
+      ) : null}
+
+      {deletable ? (
+        <TaskDeleteButton kind={task.kind} id={task.id} label={task.label} />
       ) : null}
 
       {ownerName ? (

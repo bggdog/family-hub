@@ -1,4 +1,4 @@
-export const HOUSEHOLD_TZ = "America/Chicago";
+export { HOUSEHOLD_TZ } from "@/lib/dates";
 
 export const CATEGORIES = [
   "GROCERIES",

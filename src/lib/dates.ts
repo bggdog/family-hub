@@ -8,6 +8,24 @@
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+/**
+ * The household's timezone. Dates are calendar days to the people using the
+ * app, so "today" has to be worked out where they live rather than where the
+ * server runs — on Vercel that is UTC, which rolls over at 6pm Central.
+ */
+export const HOUSEHOLD_TZ = "America/Chicago";
+
+/** Today as YYYY-MM-DD in the household's timezone. */
+export function todayIn(timeZone: string = HOUSEHOLD_TZ, now: Date = new Date()): string {
+  // en-CA formats as YYYY-MM-DD, which is exactly the shape we store.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
 export function isIsoDate(value: string): boolean {
   return ISO_DATE.test(value);
 }

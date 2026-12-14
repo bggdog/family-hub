@@ -1,4 +1,5 @@
 import { differenceInCalendarWeeks, differenceInCalendarYears, format, isValid, parseISO } from "date-fns";
+import { todayIn } from "@/lib/dates";
 
 export function formatTime(hhmm: string | null | undefined): string {
   if (!hhmm) return "";
@@ -12,7 +13,7 @@ export function formatTime(hhmm: string | null | undefined): string {
 }
 
 export function todayISO(): string {
-  return format(new Date(), "yyyy-MM-dd");
+  return todayIn();
 }
 
 export function formatDateLong(iso: string): string {

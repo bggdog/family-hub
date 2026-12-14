@@ -182,3 +182,13 @@ describe("nextOccurrenceOnOrAfter", () => {
     ).toBe("2027-02-10");
   });
 });
+
+describe("household today", () => {
+  it("uses the household's calendar day, not the server's", async () => {
+    const { todayIn } = await import("@/lib/dates");
+    // 00:18 UTC on the 14th is still the evening of the 13th in Chicago.
+    const lateEvening = new Date("2026-12-14T00:18:00Z");
+    expect(todayIn("America/Chicago", lateEvening)).toBe("2026-12-13");
+    expect(todayIn("UTC", lateEvening)).toBe("2026-12-14");
+  });
+});

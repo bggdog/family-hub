@@ -44,7 +44,8 @@ export default async function CalendarPage({
   const { month, view, date } = await searchParams;
   const activeView: ViewMode = view === "week" || view === "day" ? view : "month";
   const today = todayISO();
-  const anchorDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? parseISO(date) : new Date();
+  const anchorDate =
+    date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? parseISO(date) : parseISO(today);
 
   const ownerOptions = [
     { value: "family", label: "Whole family" },
@@ -60,7 +61,7 @@ export default async function CalendarPage({
   let nextHref: string;
   let todayHref: string;
 
-  const monthAnchor = month ? parse(month, "yyyy-MM", new Date()) : new Date();
+  const monthAnchor = month ? parse(month, "yyyy-MM", new Date()) : parseISO(today);
 
   if (activeView === "week") {
     rangeStart = startOfWeek(anchorDate);

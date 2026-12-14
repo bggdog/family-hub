@@ -10,9 +10,7 @@ import { neon } from "@neondatabase/serverless";
 
 const statements = [
   // --- Budget (folded in from Abide) ---
-  `DO $$ BEGIN
-     CREATE TYPE "public"."expense_category" AS ENUM('GROCERIES', 'DINING', 'GASOLINE', 'PERSONAL', 'ENTERTAINMENT');
-   EXCEPTION WHEN duplicate_object THEN NULL; END $$`,
+  `CREATE TYPE "public"."expense_category" AS ENUM('GROCERIES', 'DINING', 'GASOLINE', 'PERSONAL', 'ENTERTAINMENT')`,
 
   `CREATE TABLE IF NOT EXISTS "expenses" (
      "id" text PRIMARY KEY NOT NULL,
@@ -42,9 +40,7 @@ const statements = [
      ON "category_budgets" ("family_id", "category", "week_start")`,
 
   // --- Scheduled and recurring tasks ---
-  `DO $$ BEGIN
-     CREATE TYPE "public"."task_freq" AS ENUM('daily', 'weekdays', 'weekly', 'biweekly', 'monthly');
-   EXCEPTION WHEN duplicate_object THEN NULL; END $$`,
+  `CREATE TYPE "public"."task_freq" AS ENUM('daily', 'weekdays', 'weekly', 'biweekly', 'monthly')`,
 
   `ALTER TABLE "todos" ADD COLUMN IF NOT EXISTS "due_date" text`,
   `ALTER TABLE "todos" ADD COLUMN IF NOT EXISTS "due_time" text`,
@@ -90,12 +86,23 @@ if (!url) {
 
 const sql = neon(url);
 
+/** Re-running DDL that is already in place is success, not failure. */
+function isAlreadyApplied(error) {
+  return /already exists/i.test(String(error?.message ?? error));
+}
+
 for (const [index, statement] of statements.entries()) {
   const label = `${index + 1}/${statements.length}`;
   try {
-    await sql(statement);
+    // `neon()` returns a tagged-template function; a plain call has to go
+    // through .query, which is also the only form that takes raw DDL.
+    await sql.query(statement);
     console.log(`[migrate] ${label} ok`);
   } catch (error) {
+    if (isAlreadyApplied(error)) {
+      console.log(`[migrate] ${label} already applied`);
+      continue;
+    }
     console.error(`[migrate] ${label} failed:\n${statement}\n`, error);
     process.exit(1);
   }

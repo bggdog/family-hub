@@ -14,6 +14,15 @@ const id = () => text("id").primaryKey().$defaultFn(() => nanoid());
 
 export const ownerTypeEnum = pgEnum("owner_type", ["family", "member", "child"]);
 
+/** How often a repeating task comes round. */
+export const taskFreqEnum = pgEnum("task_freq", [
+  "daily",
+  "weekdays",
+  "weekly",
+  "biweekly",
+  "monthly",
+]);
+
 export const expenseCategoryEnum = pgEnum("expense_category", [
   "GROCERIES",
   "DINING",
@@ -123,12 +132,68 @@ export const categoryBudgets = pgTable(
   ],
 );
 
-export const todos = pgTable("todos", {
-  id: id(),
-  familyId: text("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
-  label: text("label").notNull(),
-  done: boolean("done").notNull().default(false),
-  ownerType: ownerTypeEnum("owner_type").notNull().default("family"),
-  ownerId: text("owner_id"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+/**
+ * A one-off task. With a `dueDate` it also appears on the calendar; without
+ * one it just sits on the owner's list. Repeating work lives in `taskSeries`
+ * instead, so that checking off one occurrence cannot affect the others.
+ */
+export const todos = pgTable(
+  "todos",
+  {
+    id: id(),
+    familyId: text("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    done: boolean("done").notNull().default(false),
+    ownerType: ownerTypeEnum("owner_type").notNull().default("family"),
+    ownerId: text("owner_id"),
+    dueDate: text("due_date"), // YYYY-MM-DD
+    dueTime: text("due_time"), // HH:MM
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("todos_family_due_date_idx").on(table.familyId, table.dueDate)],
+);
+
+/**
+ * A repeating task: the rule, not the occurrences. Dates are worked out when
+ * a range is displayed, so a series never fills the table with rows nobody has
+ * looked at yet, and changing the rule rewrites the future automatically.
+ */
+export const taskSeries = pgTable(
+  "task_series",
+  {
+    id: id(),
+    familyId: text("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+    ownerType: ownerTypeEnum("owner_type").notNull().default("family"),
+    ownerId: text("owner_id"),
+    label: text("label").notNull(),
+    freq: taskFreqEnum("freq").notNull(),
+    startDate: text("start_date").notNull(), // YYYY-MM-DD, the first occurrence
+    endDate: text("end_date"), // optional last date, inclusive
+    dueTime: text("due_time"), // HH:MM
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [index("task_series_family_idx").on(table.familyId)],
+);
+
+/**
+ * One row per occurrence that has been ticked off. Absence means "not done",
+ * which keeps the history of which Tuesdays were missed.
+ */
+export const taskCompletions = pgTable(
+  "task_completions",
+  {
+    id: id(),
+    familyId: text("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+    seriesId: text("series_id").notNull().references(() => taskSeries.id, { onDelete: "cascade" }),
+    occurrenceDate: text("occurrence_date").notNull(), // YYYY-MM-DD
+    completedBy: text("completed_by").references(() => members.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("task_completions_series_date_idx").on(
+      table.seriesId,
+      table.occurrenceDate,
+    ),
+  ],
+);

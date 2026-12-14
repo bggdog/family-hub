@@ -20,13 +20,14 @@ import {
 import { requireSession } from "@/lib/auth";
 import { getFamilyData, resolveOwner } from "@/lib/data";
 import { todayISO } from "@/lib/format";
-import { createEventAction } from "../actions";
-import TimeGrid, { type TimeGridDay } from "@/components/calendar/TimeGrid";
+import TimeGrid, { type TimeGridDay, type TimeGridTask } from "@/components/calendar/TimeGrid";
+import { AddToCalendarForm } from "@/components/calendar/add-to-calendar-form";
+import { loadTasksInRange, type TaskOccurrence } from "@/lib/tasks/store";
+import { Check, Repeat } from "lucide-react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { panelCardSm } from "@/components/ui/panel";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 type ViewMode = "month" | "week" | "day";
@@ -102,6 +103,35 @@ export default async function CalendarPage({
     eventsByDate.get(e.date)!.push(e);
   }
 
+  // Tasks share the grid with events: dated to-dos plus every occurrence a
+  // repeating task falls on inside this range.
+  const rangeTasks = await loadTasksInRange(
+    session.familyId,
+    format(rangeStart, "yyyy-MM-dd"),
+    format(rangeEnd, "yyyy-MM-dd"),
+  );
+
+  const tasksByDate = new Map<string, TaskOccurrence[]>();
+  for (const t of rangeTasks) {
+    if (!tasksByDate.has(t.date)) tasksByDate.set(t.date, []);
+    tasksByDate.get(t.date)!.push(t);
+  }
+
+  const toGridTask = (task: TaskOccurrence): TimeGridTask => {
+    const owner = resolveOwner(task.ownerType, task.ownerId, members, children);
+    return {
+      key: task.key,
+      kind: task.kind,
+      id: task.id,
+      label: task.label,
+      time: task.time,
+      done: task.done,
+      freq: task.freq,
+      ownerColor: owner.color,
+      ownerName: owner.name,
+    };
+  };
+
   const viewTabs: { key: ViewMode; label: string; href: string }[] = [
     { key: "month", label: "Month", href: "/calendar?view=month" },
     { key: "week", label: "Week", href: `/calendar?view=week&date=${today}` },
@@ -152,6 +182,7 @@ export default async function CalendarPage({
             monthStart={rangeStart}
             monthEnd={rangeEnd}
             eventsByDate={eventsByDate}
+            tasksByDate={tasksByDate}
             today={today}
             members={members}
             kids={children}
@@ -171,6 +202,7 @@ export default async function CalendarPage({
                   const o = resolveOwner(e.ownerType, e.ownerId, members, children);
                   return { id: e.id, title: e.title, time: e.time, ownerColor: o.color, ownerName: o.name };
                 }),
+                tasks: (tasksByDate.get(iso) ?? []).map(toGridTask),
               };
             })}
             ownerOptions={ownerOptions}
@@ -190,6 +222,9 @@ export default async function CalendarPage({
                   const o = resolveOwner(e.ownerType, e.ownerId, members, children);
                   return { id: e.id, title: e.title, time: e.time, ownerColor: o.color, ownerName: o.name };
                 }),
+                tasks: (tasksByDate.get(format(anchorDate, "yyyy-MM-dd")) ?? []).map(
+                  toGridTask,
+                ),
               },
             ]}
             ownerOptions={ownerOptions}
@@ -201,44 +236,15 @@ export default async function CalendarPage({
       <div className="flex-[1_1_300px] lg:flex-[1_1_260px] xl:flex-[1_1_300px] min-w-[280px] lg:min-w-[240px] xl:min-w-[280px] flex flex-col gap-6">
         <Card className={panelCardSm}>
           <CardHeader>
-            <CardTitle className="font-bold">Add an event</CardTitle>
+            <CardTitle className="font-bold">Add to calendar</CardTitle>
           </CardHeader>
           <CardContent>
-            <form action={createEventAction} className="flex flex-col gap-3">
-              <Input
-                name="title"
-                required
-                placeholder="Event title"
-                className="h-10 rounded-lg text-sm"
-              />
-              <div className="flex gap-2">
-                <Input
-                  name="date"
-                  type="date"
-                  required
-                  defaultValue={activeView === "month" ? today : format(anchorDate, "yyyy-MM-dd")}
-                  className="h-10 flex-1 min-w-0 rounded-lg text-sm"
-                />
-                <Input
-                  name="time"
-                  type="time"
-                  className="h-10 flex-1 min-w-0 rounded-lg text-sm"
-                />
-              </div>
-              <select
-                name="owner"
-                className="h-10 rounded-lg border border-border bg-card px-3 text-sm outline-none focus:border-primary"
-              >
-                {ownerOptions.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-              <Button type="submit" className="mt-1 h-10 rounded-lg text-sm font-bold">
-                Add to calendar
-              </Button>
-            </form>
+            <AddToCalendarForm
+              ownerOptions={ownerOptions}
+              defaultDate={
+                activeView === "month" ? today : format(anchorDate, "yyyy-MM-dd")
+              }
+            />
           </CardContent>
         </Card>
 
@@ -273,6 +279,7 @@ function MonthGrid({
   monthStart,
   monthEnd,
   eventsByDate,
+  tasksByDate,
   today,
   members,
   kids,
@@ -280,6 +287,7 @@ function MonthGrid({
   monthStart: Date;
   monthEnd: Date;
   eventsByDate: Map<string, EventRow[]>;
+  tasksByDate: Map<string, TaskOccurrence[]>;
   today: string;
   members: Member[];
   kids: Child[];
@@ -313,6 +321,7 @@ function MonthGrid({
         {days.map((d) => {
           const iso = format(d, "yyyy-MM-dd");
           const dayEvents = eventsByDate.get(iso) ?? [];
+          const dayTasks = tasksByDate.get(iso) ?? [];
           const isToday = iso === today;
           return (
             <Link
@@ -327,14 +336,32 @@ function MonthGrid({
                 {format(d, "d")}
               </div>
 
-              {/* Mobile: compact colored dots instead of text (cells are too narrow for labels) */}
-              {dayEvents.length > 0 && (
+              {/* Mobile: compact colored dots instead of text (cells are too narrow for labels).
+                  Tasks get a hollow dot so they read differently from events. */}
+              {dayEvents.length + dayTasks.length > 0 && (
                 <div className="flex sm:hidden flex-wrap gap-0.5 mt-auto">
                   {dayEvents.slice(0, 4).map((e) => {
                     const owner = resolveOwner(e.ownerType, e.ownerId, members, kids);
                     return <span key={e.id} className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: owner.color }} />;
                   })}
-                  {dayEvents.length > 4 && <span className="text-[8px] leading-none text-muted-foreground font-bold">+{dayEvents.length - 4}</span>}
+                  {dayTasks.slice(0, 4).map((t) => {
+                    const owner = resolveOwner(t.ownerType, t.ownerId, members, kids);
+                    return (
+                      <span
+                        key={t.key}
+                        className="w-1.5 h-1.5 rounded-full shrink-0 border"
+                        style={{
+                          borderColor: owner.color,
+                          background: t.done ? owner.color : "transparent",
+                        }}
+                      />
+                    );
+                  })}
+                  {dayEvents.length + dayTasks.length > 8 && (
+                    <span className="text-[8px] leading-none text-muted-foreground font-bold">
+                      +{dayEvents.length + dayTasks.length - 8}
+                    </span>
+                  )}
                 </div>
               )}
 
@@ -353,8 +380,42 @@ function MonthGrid({
                     </div>
                   );
                 })}
-                {dayEvents.length > 3 && (
-                  <div className="text-[10px] text-muted-foreground font-semibold px-1.5">+{dayEvents.length - 3} more</div>
+                {/* Tasks read as outlined chips with a tick box, so a glance
+                    tells you what is an appointment and what is work to do.
+                    Ticking happens in the day or week view, since the whole
+                    cell is a link to that day. */}
+                {dayTasks.slice(0, 2).map((t) => {
+                  const owner = resolveOwner(t.ownerType, t.ownerId, members, kids);
+                  return (
+                    <div
+                      key={t.key}
+                      className="flex items-center gap-1 rounded-md border border-dashed px-1.5 py-0.5"
+                      style={{ borderColor: owner.color, color: owner.color }}
+                      title={`${t.label} · ${owner.name}`}
+                    >
+                      <span
+                        className="flex size-2.5 shrink-0 items-center justify-center rounded-[3px] border"
+                        style={{
+                          borderColor: owner.color,
+                          background: t.done ? owner.color : "transparent",
+                        }}
+                      >
+                        {t.done ? <Check className="size-2 text-white" strokeWidth={4} /> : null}
+                      </span>
+                      <span
+                        className={`truncate text-[10.5px] font-semibold ${t.done ? "line-through opacity-60" : ""}`}
+                      >
+                        {t.label}
+                      </span>
+                      {t.freq ? <Repeat className="size-2.5 shrink-0 opacity-70" /> : null}
+                    </div>
+                  );
+                })}
+
+                {dayEvents.length + dayTasks.length > 5 && (
+                  <div className="text-[10px] text-muted-foreground font-semibold px-1.5">
+                    +{dayEvents.length + dayTasks.length - 5} more
+                  </div>
                 )}
               </div>
             </Link>

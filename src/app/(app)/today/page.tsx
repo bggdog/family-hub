@@ -8,6 +8,8 @@ import { requireSession } from "@/lib/auth";
 import { getFamilyData, resolveOwner } from "@/lib/data";
 import { formatTime, formatDateLong, todayISO, birthdayInfo } from "@/lib/format";
 import { createTodoAction, toggleTodoAction } from "../actions";
+import { loadTasksInRange } from "@/lib/tasks/store";
+import { TaskRow } from "@/components/tasks/task-row";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { panelCard, panelCardSm } from "@/components/ui/panel";
 import { Button } from "@/components/ui/button";
@@ -32,6 +34,9 @@ export default async function TodayPage() {
     .from(todos)
     .where(eq(todos.familyId, session.familyId))
     .orderBy(asc(todos.done), desc(todos.createdAt));
+
+  // Anything due today, one-off or a date of a repeating task.
+  const todaysTasks = await loadTasksInRange(session.familyId, today, today);
 
   const allRoutineItems = await db
     .select()
@@ -68,7 +73,9 @@ export default async function TodayPage() {
           <p className="text-[15px] text-muted-foreground mt-1">
             {formatDateLong(today)} · {todaysEvents.length} event
             {todaysEvents.length === 1 ? "" : "s"},{" "}
-            {allTodos.filter((t) => !t.done).length} to-dos open
+            {allTodos.filter((t) => !t.done && !t.dueDate).length +
+              todaysTasks.filter((t) => !t.done).length}{" "}
+            to-dos open
           </p>
         </div>
 
@@ -214,12 +221,46 @@ export default async function TodayPage() {
             </form>
 
             <div className="flex flex-col gap-0.5 max-h-[340px] overflow-y-auto">
+              {todaysTasks.length > 0 && (
+                <>
+                  <p className="px-1 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Due today
+                  </p>
+                  {todaysTasks.map((task) => {
+                    const owner = resolveOwner(
+                      task.ownerType,
+                      task.ownerId,
+                      members,
+                      children,
+                    );
+                    return (
+                      <TaskRow
+                        key={task.key}
+                        task={task}
+                        ownerColor={owner.color}
+                        ownerName={
+                          owner.type === "family"
+                            ? "Family"
+                            : owner.name.split(" ")[0]
+                        }
+                      />
+                    );
+                  })}
+                  <p className="px-1 pt-3 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Anytime
+                  </p>
+                </>
+              )}
+
               {allTodos.length === 0 && (
                 <p className="text-sm text-muted-foreground py-4 text-center">
                   All clear. 🎉
                 </p>
               )}
-              {allTodos.slice(0, 8).map((t) => {
+              {allTodos
+                .filter((t) => !t.dueDate)
+                .slice(0, 8)
+                .map((t) => {
                 const owner = resolveOwner(t.ownerType, t.ownerId, members, children);
                 return (
                   <form
@@ -252,7 +293,7 @@ export default async function TodayPage() {
                     </span>
                   </form>
                 );
-              })}
+                })}
             </div>
           </CardContent>
         </Card>

@@ -21,6 +21,17 @@ export function formatDateLong(iso: string): string {
   return format(d, "EEEE, MMMM d");
 }
 
+/** "Tue 16 Dec" — compact enough for a list row. */
+export function formatDateShort(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function birthdayInfo(iso: string | null | undefined): { label: string; isFuture: boolean } | null {
   if (!iso) return null;
   const d = parseISO(iso);

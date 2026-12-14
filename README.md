@@ -33,9 +33,30 @@ This repo is set up to deploy on Vercel with a Neon database. Set `DATABASE_URL`
 - **Today** — today's events plus a quick household to-do list
 - **Calendar** — month view, color-coded by family member or child, add events
 - **Kids** — a profile per child with a daily routine builder and their own to-do list
-- **To-Dos** — a household list plus one per family member and per child
+- **To-Dos** — a household list plus one per family member and per child, including anything due in the next seven days and the repeat rules behind it
 - **Family** — manage the household, see the invite code, add child profiles
 - **Budget** — a weekly spending tracker, folded in from the Abide app
+
+## Tasks and recurrence
+
+A task is either a one-off (a row in `todos`, optionally with a due date and
+time) or a repeating series (`task_series`). Occurrences of a series are worked
+out when a date range is displayed rather than stored, so a weekly task does not
+fill the database with rows nobody has looked at, and editing the rule changes
+the future automatically.
+
+Ticking off one occurrence writes a row to `task_completions` keyed by series
+and date. That means checking off this Tuesday leaves next Tuesday alone, and
+the gaps are a record of which weeks were missed.
+
+Repeat options are daily, weekdays, weekly, every two weeks, and monthly.
+Monthly keeps the day of the month and clamps to the last day in shorter months,
+so a task set for the 31st still lands in February.
+
+Tasks with a due date appear on the calendar alongside events — outlined with a
+tick box rather than filled — and can be ticked off from the week and day views.
+Both the calendar's add form and click-dragging a time block can create either
+an event or a task, assigned to anyone in the family.
 
 ## Budget
 
@@ -66,9 +87,19 @@ expense's date, so a new week starts fresh without deleting history.
 
 Run `npm test` for the week, share, rollover and limit unit tests.
 
+## Database changes
+
+`npm run build` runs `scripts/migrate.mjs` first, which applies idempotent DDL
+over Neon's HTTPS endpoint. A deploy therefore carries its own schema changes.
+Add new statements to the end of the list in that file, and write them so they
+are safe to run on every build (`IF NOT EXISTS`, and `DO $$ … EXCEPTION WHEN
+duplicate_object` for enums). `npm run db:migrate` runs it by hand.
+
 ## Known simplifications for v1
 
 - No email delivery yet — invites are a code you share directly, not an emailed link
 - "Today" uses the server's local date rather than each viewer's timezone
 - No push/text notifications yet (the original mockup's settings panel) — this would need a service like Resend (email) or Twilio (SMS) wired in next
-- No edit/delete on events yet, only add (todos and routine steps can be removed)
+- No edit/delete on events yet, only add (todos, routine steps and repeat rules can be removed)
+- A repeating task's rule cannot be edited after it is created — stop it and make a new one
+- Skipping a single occurrence is not supported; it stays on the list until ticked

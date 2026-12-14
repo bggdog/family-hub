@@ -1,11 +1,29 @@
 "use server";
 
 import { db } from "@/db";
-import { todos, events, children, routineItems } from "@/db/schema";
+import {
+  todos,
+  events,
+  children,
+  routineItems,
+  taskSeries,
+  taskCompletions,
+} from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { requireSession } from "@/lib/auth";
 import { parseOwner } from "@/lib/owner";
+import { isIsoDate } from "@/lib/dates";
+import { isTaskFreq } from "@/lib/tasks/recurrence";
 import { revalidatePath } from "next/cache";
+
+/** Everywhere a task can show up. */
+function revalidateTasks() {
+  revalidatePath("/today");
+  revalidatePath("/todos");
+  revalidatePath("/calendar");
+  revalidatePath("/kids");
+  revalidatePath("/family");
+}
 
 export async function createTodoAction(formData: FormData) {
   const session = await requireSession();
@@ -26,16 +44,17 @@ export async function createTodoAction(formData: FormData) {
 }
 
 export async function toggleTodoAction(formData: FormData) {
-  await requireSession();
+  const session = await requireSession();
   const id = String(formData.get("id") || "");
   const done = String(formData.get("done") || "false") === "true";
   if (!id) return;
 
-  await db.update(todos).set({ done: !done }).where(eq(todos.id, id));
+  await db
+    .update(todos)
+    .set({ done: !done })
+    .where(and(eq(todos.id, id), eq(todos.familyId, session.familyId)));
 
-  revalidatePath("/today");
-  revalidatePath("/todos");
-  revalidatePath("/kids");
+  revalidateTasks();
 }
 
 export async function createEventAction(formData: FormData) {
@@ -125,11 +144,126 @@ export async function deleteRoutineItemAction(formData: FormData) {
 }
 
 export async function deleteTodoAction(formData: FormData) {
-  await requireSession();
+  const session = await requireSession();
   const id = String(formData.get("id") || "");
   if (!id) return;
-  await db.delete(todos).where(eq(todos.id, id));
-  revalidatePath("/today");
-  revalidatePath("/todos");
-  revalidatePath("/kids");
+  await db
+    .delete(todos)
+    .where(and(eq(todos.id, id), eq(todos.familyId, session.familyId)));
+  revalidateTasks();
+}
+
+/**
+ * Creates a task, one-off or repeating, for whoever it is assigned to.
+ *
+ * `repeat` of "none" makes a dated to-do; anything else starts a series whose
+ * occurrences are worked out when a date range is displayed. A task with no
+ * date at all is still valid — it just lives on the list rather than the
+ * calendar.
+ */
+export async function createTaskAction(formData: FormData) {
+  const session = await requireSession();
+
+  const label = String(formData.get("label") || "").trim();
+  if (!label) return;
+
+  const { ownerType, ownerId } = parseOwner(
+    String(formData.get("owner") || "family"),
+  );
+
+  const dateRaw = String(formData.get("date") || "").trim();
+  const timeRaw = String(formData.get("time") || "").trim();
+  const endRaw = String(formData.get("endDate") || "").trim();
+  const repeat = String(formData.get("repeat") || "none").trim();
+
+  const date = isIsoDate(dateRaw) ? dateRaw : null;
+  const time = /^\d{2}:\d{2}$/.test(timeRaw) ? timeRaw : null;
+  const endDate = isIsoDate(endRaw) ? endRaw : null;
+
+  if (repeat !== "none" && isTaskFreq(repeat)) {
+    // A repeat needs a first date; without one, start it today.
+    const startDate = date ?? new Date().toISOString().slice(0, 10);
+    if (endDate && endDate < startDate) return;
+
+    await db.insert(taskSeries).values({
+      familyId: session.familyId,
+      ownerType,
+      ownerId,
+      label,
+      freq: repeat,
+      startDate,
+      endDate,
+      dueTime: time,
+    });
+  } else {
+    await db.insert(todos).values({
+      familyId: session.familyId,
+      label,
+      ownerType,
+      ownerId,
+      dueDate: date,
+      dueTime: time,
+    });
+  }
+
+  revalidateTasks();
+}
+
+/**
+ * Ticks one occurrence of a repeating task off, or back on. Only that date is
+ * touched — next week's copy is unaffected, which is the whole point of
+ * keeping completions separate from the series.
+ */
+export async function toggleTaskOccurrenceAction(formData: FormData) {
+  const session = await requireSession();
+
+  const seriesId = String(formData.get("seriesId") || "");
+  const date = String(formData.get("date") || "");
+  const done = String(formData.get("done") || "false") === "true";
+  if (!seriesId || !isIsoDate(date)) return;
+
+  // Confirm the series belongs to this family before writing against it.
+  const [series] = await db
+    .select({ id: taskSeries.id })
+    .from(taskSeries)
+    .where(
+      and(eq(taskSeries.id, seriesId), eq(taskSeries.familyId, session.familyId)),
+    );
+  if (!series) return;
+
+  if (done) {
+    await db
+      .delete(taskCompletions)
+      .where(
+        and(
+          eq(taskCompletions.seriesId, seriesId),
+          eq(taskCompletions.occurrenceDate, date),
+        ),
+      );
+  } else {
+    await db
+      .insert(taskCompletions)
+      .values({
+        familyId: session.familyId,
+        seriesId,
+        occurrenceDate: date,
+        completedBy: session.memberId,
+      })
+      .onConflictDoNothing();
+  }
+
+  revalidateTasks();
+}
+
+/** Removes a repeating task and every record of its occurrences. */
+export async function deleteTaskSeriesAction(formData: FormData) {
+  const session = await requireSession();
+  const id = String(formData.get("id") || "");
+  if (!id) return;
+
+  await db
+    .delete(taskSeries)
+    .where(and(eq(taskSeries.id, id), eq(taskSeries.familyId, session.familyId)));
+
+  revalidateTasks();
 }

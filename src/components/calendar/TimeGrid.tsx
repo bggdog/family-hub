@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatTime } from "@/lib/format";
-import { createEventAction } from "../../app/(app)/actions";
+import {
+  createEventAction,
+  createTaskAction,
+  toggleTaskOccurrenceAction,
+  toggleTodoAction,
+} from "../../app/(app)/actions";
+import { FREQ_LABELS, TASK_FREQS } from "@/lib/tasks/recurrence";
+import { Check, Repeat } from "lucide-react";
 
 const HOUR_HEIGHT = 48; // px per hour
 const TOTAL_HOURS = 24;
@@ -18,18 +25,35 @@ export type TimeGridEvent = {
   ownerName: string;
 };
 
+/** A task as it falls on one day — a dated to-do, or one date of a series. */
+export type TimeGridTask = {
+  key: string;
+  kind: "todo" | "series";
+  id: string;
+  label: string;
+  time: string | null;
+  done: boolean;
+  ownerColor: string;
+  ownerName: string;
+  /** Set when the task repeats, for the little repeat marker. */
+  freq: string | null;
+};
+
 export type TimeGridDay = {
   iso: string;
   isToday: boolean;
   weekdayLabel: string;
   dayNumber: string;
   events: TimeGridEvent[];
+  tasks: TimeGridTask[];
 };
 
 type OwnerOption = { value: string; label: string };
 
 type Drag = { dayIndex: number; pointerId: number; startY: number; currentY: number };
 type Draft = { dayIndex: number; date: string; startMin: number; endMin: number; top: number };
+/** What a dragged-out block becomes when it is saved. */
+type DraftKind = "event" | "task";
 
 function parseTimeToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(":").map((n) => parseInt(n, 10));
@@ -72,6 +96,8 @@ export default function TimeGrid({
   const [draft, setDraft] = useState<Draft | null>(null);
   const [title, setTitle] = useState("");
   const [owner, setOwner] = useState("family");
+  const [kind, setKind] = useState<DraftKind>("event");
+  const [repeat, setRepeat] = useState("none");
   const [submitting, setSubmitting] = useState(false);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -144,18 +170,43 @@ export default function TimeGrid({
     e.preventDefault();
     if (!draft || !title.trim() || submitting) return;
     setSubmitting(true);
+
     const fd = new FormData();
-    fd.set("title", title.trim());
     fd.set("date", draft.date);
     fd.set("time", minutesToTime(draft.startMin));
     fd.set("owner", owner);
+
     try {
-      await createEventAction(fd);
+      if (kind === "task") {
+        // Tasks carry a label and an optional repeat; events have neither.
+        fd.set("label", title.trim());
+        fd.set("repeat", repeat);
+        await createTaskAction(fd);
+      } else {
+        fd.set("title", title.trim());
+        await createEventAction(fd);
+      }
     } finally {
       setSubmitting(false);
       setDraft(null);
+      setRepeat("none");
       router.refresh();
     }
+  }
+
+  /** Ticks a task off straight from the grid, without leaving the calendar. */
+  async function toggleTask(task: TimeGridTask, date: string) {
+    const fd = new FormData();
+    fd.set("done", String(task.done));
+    if (task.kind === "series") {
+      fd.set("seriesId", task.id);
+      fd.set("date", date);
+      await toggleTaskOccurrenceAction(fd);
+    } else {
+      fd.set("id", task.id);
+      await toggleTodoAction(fd);
+    }
+    router.refresh();
   }
 
   return (
@@ -175,7 +226,10 @@ export default function TimeGrid({
         </div>
       )}
 
-      {days.some((d) => d.events.some((e) => !e.time)) && (
+      {days.some(
+        (d) =>
+          d.events.some((e) => !e.time) || d.tasks.some((t) => !t.time),
+      ) && (
         <div className="flex border-b border-border">
           <div className="w-11 sm:w-14 shrink-0 flex items-center justify-end pr-1.5 sm:pr-2 text-[8px] sm:text-[9px] text-muted-foreground font-semibold">
             All day
@@ -196,6 +250,38 @@ export default function TimeGrid({
                   >
                     {e.title}
                   </div>
+                ))}
+
+              {/* Undated-in-the-day tasks sit here too, tickable in place. */}
+              {day.tasks
+                .filter((t) => !t.time)
+                .map((task) => (
+                  <button
+                    key={task.key}
+                    type="button"
+                    onPointerDown={(ev) => ev.stopPropagation()}
+                    onClick={() => toggleTask(task, day.iso)}
+                    title={`${task.label} · ${task.ownerName}`}
+                    className="flex items-center gap-1 rounded-md border border-dashed px-1 py-0.5 text-left"
+                    style={{ borderColor: task.ownerColor, color: task.ownerColor }}
+                  >
+                    <span
+                      className="flex size-2.5 shrink-0 items-center justify-center rounded-[3px] border"
+                      style={{
+                        borderColor: task.ownerColor,
+                        background: task.done ? task.ownerColor : "transparent",
+                      }}
+                    >
+                      {task.done ? (
+                        <Check className="size-2 text-white" strokeWidth={4} />
+                      ) : null}
+                    </span>
+                    <span
+                      className={`truncate text-[9px] font-bold sm:text-[10px] ${task.done ? "line-through opacity-60" : ""}`}
+                    >
+                      {task.label}
+                    </span>
+                  </button>
                 ))}
             </div>
           ))}
@@ -225,8 +311,8 @@ export default function TimeGrid({
               onPointerDown={(e) => handlePointerDown(e, i)}
               onPointerMove={(e) => handlePointerMove(e, i)}
               onPointerUp={(e) => handlePointerUp(e, i)}
-              className={`flex-1 min-w-0 relative touch-none cursor-crosshair ${i > 0 ? "border-l border-border" : ""}`}
-              style={{ height: GRID_HEIGHT, background: day.isToday ? "#FDEEE9" : undefined }}
+              className={`flex-1 min-w-0 relative touch-none cursor-crosshair ${i > 0 ? "border-l border-border" : ""} ${day.isToday ? "bg-accent/50" : ""}`}
+              style={{ height: GRID_HEIGHT }}
             >
               {Array.from({ length: TOTAL_HOURS }).map((_, h) => (
                 <div
@@ -270,6 +356,55 @@ export default function TimeGrid({
                   );
                 })}
 
+              {day.tasks
+                .filter((t) => t.time)
+                .map((task) => {
+                  const top = (parseTimeToMinutes(task.time!) / 60) * HOUR_HEIGHT;
+                  return (
+                    <button
+                      key={task.key}
+                      type="button"
+                      onPointerDown={(ev) => ev.stopPropagation()}
+                      onClick={() => toggleTask(task, day.iso)}
+                      title={`${task.label} · ${task.ownerName}`}
+                      className="absolute left-0.5 right-0.5 z-[5] flex items-start gap-1 overflow-hidden rounded-md border border-dashed bg-card/80 px-1 py-1 text-left sm:left-1 sm:right-1"
+                      style={{ top, height: 40, borderColor: task.ownerColor }}
+                    >
+                      <span
+                        className="mt-0.5 flex size-3 shrink-0 items-center justify-center rounded-[4px] border"
+                        style={{
+                          borderColor: task.ownerColor,
+                          background: task.done ? task.ownerColor : "transparent",
+                        }}
+                      >
+                        {task.done ? (
+                          <Check className="size-2 text-white" strokeWidth={4} />
+                        ) : null}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className="block text-[9px] font-bold leading-none opacity-80"
+                          style={{ color: task.ownerColor }}
+                        >
+                          {formatTime(task.time)}
+                        </span>
+                        <span
+                          className={`block truncate text-[11px] font-semibold leading-tight ${task.done ? "line-through opacity-60" : ""}`}
+                          style={{ color: task.ownerColor }}
+                        >
+                          {task.label}
+                        </span>
+                      </span>
+                      {task.freq ? (
+                        <Repeat
+                          className="mt-0.5 size-2.5 shrink-0 opacity-70"
+                          style={{ color: task.ownerColor }}
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
+
               {drag && drag.dayIndex === i && (
                 <div
                   className="absolute left-0.5 right-0.5 rounded-lg border border-primary pointer-events-none z-10 flex items-start justify-center"
@@ -295,11 +430,31 @@ export default function TimeGrid({
                   <div className="text-[10px] font-bold text-primary">
                     {formatTime(minutesToTime(draft.startMin))} – {formatTime(minutesToTime(draft.endMin))}
                   </div>
+
+                  {/* The same dragged block can become either thing. */}
+                  <div className="flex gap-1 rounded-lg bg-muted p-0.5">
+                    {(["event", "task"] as DraftKind[]).map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => setKind(option)}
+                        aria-pressed={kind === option}
+                        className={`flex-1 rounded-md py-1 text-[10px] font-bold capitalize transition ${
+                          kind === option
+                            ? "bg-card text-foreground shadow-sm"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+
                   <input
                     ref={titleInputRef}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Event title"
+                    placeholder={kind === "task" ? "Task name" : "Event title"}
                     className="text-sm rounded-lg border border-border px-2 py-1.5 outline-none focus:border-primary"
                   />
                   <select
@@ -313,6 +468,21 @@ export default function TimeGrid({
                       </option>
                     ))}
                   </select>
+                  {kind === "task" && (
+                    <select
+                      value={repeat}
+                      onChange={(e) => setRepeat(e.target.value)}
+                      className="text-xs rounded-lg border border-border px-2 py-1.5 outline-none focus:border-primary bg-card"
+                    >
+                      <option value="none">Does not repeat</option>
+                      {TASK_FREQS.map((freq) => (
+                        <option key={freq} value={freq}>
+                          {FREQ_LABELS[freq]}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
                   <div className="flex gap-1.5 mt-0.5">
                     <button
                       type="submit"

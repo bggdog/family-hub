@@ -4,8 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
-import { LogOut } from "lucide-react";
-import { logoutAction } from "@/app/(auth)/actions";
+import { Check, LogOut } from "lucide-react";
+import { logoutAction, switchMemberAction } from "@/app/(auth)/actions";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,9 +30,11 @@ const LINKS = [
 export default function NavBar({
   familyName,
   members,
+  currentMemberId,
 }: {
   familyName: string;
   members: NavMember[];
+  currentMemberId: string;
 }) {
   const pathname = usePathname();
 
@@ -75,7 +77,11 @@ export default function NavBar({
         })}
       </nav>
 
-      <AccountMenu familyName={familyName} members={members} />
+      <AccountMenu
+        familyName={familyName}
+        members={members}
+        currentMemberId={currentMemberId}
+      />
     </div>
   );
 }
@@ -91,9 +97,11 @@ export default function NavBar({
 function AccountMenu({
   familyName,
   members,
+  currentMemberId,
 }: {
   familyName: string;
   members: NavMember[];
+  currentMemberId: string;
 }) {
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -126,19 +134,29 @@ function AccountMenu({
             aria-label="Account menu"
             className="flex items-center rounded-full p-0.5 outline-none transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {members.slice(0, 4).map((m, i) => (
-              <span
-                key={m.id}
-                className="w-9 h-9 rounded-full font-heading font-bold text-[13px] text-white border-2 border-card flex items-center justify-center shrink-0"
-                style={{
-                  background: m.color,
-                  marginRight: i === Math.min(members.length, 4) - 1 ? 0 : -8,
-                }}
-                title={m.name}
-              >
-                {m.name[0]?.toUpperCase()}
-              </span>
-            ))}
+            {members.slice(0, 4).map((m, i) => {
+              const isCurrent = m.id === currentMemberId;
+              return (
+                <span
+                  key={m.id}
+                  className={cn(
+                    "w-9 h-9 rounded-full font-heading font-bold text-[13px] text-white border-2 flex items-center justify-center shrink-0 transition",
+                    // Whoever is signed in sits in front and keeps full colour.
+                    isCurrent
+                      ? "border-card ring-2 ring-foreground/70"
+                      : "border-card opacity-45",
+                  )}
+                  style={{
+                    background: m.color,
+                    marginRight: i === Math.min(members.length, 4) - 1 ? 0 : -8,
+                    zIndex: isCurrent ? 1 : 0,
+                  }}
+                  title={isCurrent ? `${m.name} (signed in)` : m.name}
+                >
+                  {m.name[0]?.toUpperCase()}
+                </span>
+              );
+            })}
           </button>
         </DropdownMenuTrigger>
       </div>
@@ -151,9 +169,37 @@ function AccountMenu({
         onMouseLeave={scheduleClose}
       >
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-          Signed in to{" "}
+          Switch member ·{" "}
           <span className="font-semibold text-foreground">{familyName}</span>
         </DropdownMenuLabel>
+
+        {members.map((m) => {
+          const isCurrent = m.id === currentMemberId;
+          return (
+            <form key={m.id} action={switchMemberAction}>
+              <input type="hidden" name="memberId" value={m.id} />
+              <DropdownMenuItem asChild disabled={isCurrent}>
+                <button
+                  type="submit"
+                  className="w-full cursor-pointer"
+                  aria-current={isCurrent ? "true" : undefined}
+                >
+                  <span
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
+                    style={{ background: m.color }}
+                  >
+                    {m.name[0]?.toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-left">{m.name}</span>
+                  {isCurrent ? (
+                    <Check className="size-3.5 shrink-0 text-muted-foreground" />
+                  ) : null}
+                </button>
+              </DropdownMenuItem>
+            </form>
+          );
+        })}
+
         <DropdownMenuSeparator />
         <form action={logoutAction}>
           <DropdownMenuItem asChild>

@@ -8,7 +8,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <NavBar familyName={family?.name ?? "Your Family"} members={members} />
+      <NavBar
+        familyName={family?.name ?? "Your Family"}
+        members={members}
+        currentMemberId={session.memberId}
+      />
       <div className="flex-1 w-full">{children}</div>
     </div>
   );

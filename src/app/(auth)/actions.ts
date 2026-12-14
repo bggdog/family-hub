@@ -2,10 +2,17 @@
 
 import { db } from "@/db";
 import { families, members } from "@/db/schema";
-import { eq } from "drizzle-orm";
-import { createSession, hashPassword, verifyPassword, clearSession } from "@/lib/auth";
+import { and, eq } from "drizzle-orm";
+import {
+  createSession,
+  hashPassword,
+  verifyPassword,
+  clearSession,
+  requireSession,
+} from "@/lib/auth";
 import { generateInviteCode } from "@/lib/data";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 
 const PALETTE = ["#6D93B8", "#F2785C", "#7CA185", "#E8B454", "#B98FD1"];
 
@@ -80,6 +87,31 @@ export async function loginAction(formData: FormData) {
 
   await createSession({ memberId: member!.id, familyId: member!.familyId });
   redirect("/today");
+}
+
+/**
+ * Switches the session to another member of the same family.
+ *
+ * There is no password step: this is a shared household device, and the point
+ * is for whoever picks up the iPad to see their own lists. The switch is still
+ * confined to the signed-in family, so a stray id cannot reach someone else's
+ * household.
+ */
+export async function switchMemberAction(formData: FormData) {
+  const session = await requireSession();
+  const memberId = String(formData.get("memberId") || "");
+  if (!memberId || memberId === session.memberId) return;
+
+  const [member] = await db
+    .select({ id: members.id, familyId: members.familyId })
+    .from(members)
+    .where(and(eq(members.id, memberId), eq(members.familyId, session.familyId)));
+
+  if (!member) return;
+
+  await createSession({ memberId: member.id, familyId: member.familyId });
+
+  revalidatePath("/", "layout");
 }
 
 export async function logoutAction() {

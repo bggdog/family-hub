@@ -11,6 +11,7 @@ import {
 } from "../../app/(app)/actions";
 import { FREQ_LABELS, TASK_FREQS } from "@/lib/tasks/recurrence";
 import { WeekdayPicker } from "@/components/tasks/weekday-picker";
+import { toggleWeekday } from "@/lib/tasks/recurrence";
 import { Check, Repeat } from "lucide-react";
 
 const HOUR_HEIGHT = 48; // px per hour
@@ -492,7 +493,9 @@ export default function TimeGrid({
                   {kind === "task" && repeat === "custom" && (
                     <WeekdayPicker
                       value={weekdays}
-                      onChange={setWeekdays}
+                      onToggle={(day) =>
+                        setWeekdays((prev) => toggleWeekday(prev, day))
+                      }
                       compact
                     />
                   )}

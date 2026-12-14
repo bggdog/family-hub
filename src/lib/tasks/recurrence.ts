@@ -68,6 +68,19 @@ export function parseWeekdays(raw: string | null | undefined): number[] {
   return [...new Set(days)].sort((a, b) => a - b);
 }
 
+/**
+ * Adds or removes a day, returned sorted.
+ *
+ * Callers apply this to their previous state rather than to a captured prop:
+ * two taps inside one React batch would otherwise both read the same stale
+ * array, and the second would undo the first.
+ */
+export function toggleWeekday(days: number[], day: number): number[] {
+  return days.includes(day)
+    ? days.filter((d) => d !== day)
+    : [...days, day].sort((a, b) => a - b);
+}
+
 export function serializeWeekdays(days: number[]): string {
   return [...new Set(days)]
     .filter((n) => Number.isInteger(n) && n >= 0 && n <= 6)

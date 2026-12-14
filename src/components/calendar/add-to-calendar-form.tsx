@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FREQ_LABELS, TASK_FREQS } from "@/lib/tasks/recurrence";
 import { WeekdayPicker } from "@/components/tasks/weekday-picker";
+import { toggleWeekday } from "@/lib/tasks/recurrence";
 import { cn } from "@/lib/utils";
 
 type OwnerOption = { value: string; label: string };
@@ -142,7 +143,12 @@ export function AddToCalendarForm({
               <span className="text-[11px] font-semibold text-muted-foreground">
                 Repeats on
               </span>
-              <WeekdayPicker value={weekdays} onChange={setWeekdays} />
+              <WeekdayPicker
+                value={weekdays}
+                onToggle={(day) =>
+                  setWeekdays((prev) => toggleWeekday(prev, day))
+                }
+              />
             </div>
           )}
 

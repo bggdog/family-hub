@@ -11,21 +11,14 @@ import { cn } from "@/lib/utils";
  */
 export function WeekdayPicker({
   value,
-  onChange,
+  onToggle,
   compact = false,
 }: {
   value: number[];
-  onChange: (days: number[]) => void;
+  /** Receives the day that was tapped, not the whole new list. */
+  onToggle: (day: number) => void;
   compact?: boolean;
 }) {
-  function toggle(day: number) {
-    onChange(
-      value.includes(day)
-        ? value.filter((d) => d !== day)
-        : [...value, day].sort((a, b) => a - b),
-    );
-  }
-
   return (
     <div className="flex gap-1" role="group" aria-label="Days of the week">
       {WEEKDAY_INITIALS.map((initial, day) => {
@@ -34,7 +27,7 @@ export function WeekdayPicker({
           <button
             key={day}
             type="button"
-            onClick={() => toggle(day)}
+            onClick={() => onToggle(day)}
             aria-pressed={active}
             aria-label={WEEKDAY_NAMES[day]}
             title={WEEKDAY_NAMES[day]}

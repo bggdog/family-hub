@@ -271,3 +271,18 @@ describe("household today", () => {
     expect(todayIn("UTC", lateEvening)).toBe("2026-12-14");
   });
 });
+
+describe("toggleWeekday", () => {
+  it("adds, removes and keeps the list sorted", async () => {
+    const { toggleWeekday } = await import("./recurrence");
+    expect(toggleWeekday([], 3)).toEqual([3]);
+    expect(toggleWeekday([3], 1)).toEqual([1, 3]);
+    expect(toggleWeekday([1, 3], 3)).toEqual([1]);
+  });
+
+  it("composes, so two taps in one batch both land", async () => {
+    const { toggleWeekday } = await import("./recurrence");
+    // What a functional state update does with two queued taps.
+    expect(toggleWeekday(toggleWeekday([], 1), 3)).toEqual([1, 3]);
+  });
+});
